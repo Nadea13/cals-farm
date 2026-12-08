@@ -1,0 +1,65 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1600 900" width="1600" height="900" preserveAspectRatio="xMidYMid slice">
+  <defs>
+    <radialGradient id="vignette" cx="54%" cy="48%" r="65%">
+      <stop offset="0%" stop-color="#090C0A" stop-opacity="0"/>
+      <stop offset="68%" stop-color="#090C0A" stop-opacity="0.35"/>
+      <stop offset="100%" stop-color="#090C0A" stop-opacity="0.92"/>
+    </radialGradient>
+    <linearGradient id="sunBeam" x1="15%" y1="15%" x2="85%" y2="85%">
+      <stop offset="0%" stop-color="#D4F379" stop-opacity="0.22"/>
+      <stop offset="50%" stop-color="#7EA646" stop-opacity="0.08"/>
+      <stop offset="100%" stop-color="#090C0A" stop-opacity="0"/>
+    </linearGradient>
+    <pattern id="cropRowsA" width="18" height="18" patternUnits="userSpaceOnUse" patternTransform="rotate(-14)">
+      <line x1="0" y1="0" x2="0" y2="18" stroke="#6B8E3D" stroke-width="2" stroke-opacity="0.35"/>
+      <line x1="9" y1="0" x2="9" y2="18" stroke="#31471C" stroke-width="1.5" stroke-opacity="0.45"/>
+    </pattern>
+    <pattern id="cropRowsB" width="22" height="22" patternUnits="userSpaceOnUse" patternTransform="rotate(76)">
+      <line x1="0" y1="0" x2="0" y2="22" stroke="#85AD4E" stroke-width="2.5" stroke-opacity="0.28"/>
+      <line x1="11" y1="0" x2="11" y2="22" stroke="#1E2D14" stroke-width="2" stroke-opacity="0.45"/>
+    </pattern>
+    <pattern id="orchardGrid" width="34" height="34" patternUnits="userSpaceOnUse" patternTransform="rotate(-12)">
+      <circle cx="17" cy="17" r="8.5" fill="#3E5C23" fill-opacity="0.72"/>
+      <circle cx="15" cy="15" r="5" fill="#6D9641" fill-opacity="0.45"/>
+    </pattern>
+  </defs>
+
+  <!-- Deep fertile soil & forest base -->
+  <rect width="1600" height="900" fill="#121812"/>
+
+  <!-- Outer terrain contours -->
+  <path d="M-60 220 C240 160, 480 40, 860 90 C1220 135, 1460 60, 1680 180 L1680 940 L-60 940 Z" fill="#172116"/>
+  <path d="M-40 520 C310 470, 560 620, 940 560 C1260 510, 1440 600, 1660 510 L1660 940 L-40 940 Z" fill="#131B13"/>
+
+  <!-- Geometric Thai agricultural plots (top-down aerial layout) -->
+  <!-- Plot 1: Upper main rice paddy field -->
+  <polygon points="480,190 1070,130 1125,395 455,445" fill="#2A3E1B" stroke="#4D6636" stroke-width="2"/>
+  <polygon points="480,190 1070,130 1125,395 455,445" fill="url(#cropRowsA)"/>
+
+  <!-- Plot 2: Right orchard blocks -->
+  <polygon points="1105,130 1445,165 1410,475 1150,415" fill="#223217" stroke="#3D522B" stroke-width="2"/>
+  <polygon points="1105,130 1445,165 1410,475 1150,415" fill="url(#orchardGrid)"/>
+
+  <!-- Plot 3: Lower field crop terraces -->
+  <polygon points="455,475 1030,435 985,745 415,720" fill="#243318" stroke="#43572F" stroke-width="2"/>
+  <polygon points="455,475 1030,435 985,745 415,720" fill="url(#cropRowsB)"/>
+
+  <!-- Adjacent neighbouring paddies for depth -->
+  <polygon points="1055,445 1405,500 1355,770 1015,745" fill="#1A2416" stroke="#2D3C25" stroke-width="1.5"/>
+  <polygon points="140,180 445,195 425,455 120,430" fill="#1B2617" stroke="#2D3C25" stroke-width="1.5"/>
+  <polygon points="120,460 420,480 390,740 90,700" fill="#172015" stroke="#283521" stroke-width="1.5"/>
+
+  <!-- Farm access dirt roads & irrigation canal -->
+  <path d="M440 80 L435 840" stroke="#363228" stroke-width="10" stroke-linecap="round"/>
+  <path d="M440 80 L435 840" stroke="#4E483A" stroke-width="3" stroke-dasharray="14 10" stroke-opacity="0.5"/>
+  <path d="M110 455 L1490 485" stroke="#2D2B24" stroke-width="9" stroke-linecap="round"/>
+  <path d="M1085 95 L1005 830" stroke="#1A2C34" stroke-width="12" stroke-linecap="round"/>
+  <path d="M1085 95 L1005 830" stroke="#2D5566" stroke-width="5" stroke-opacity="0.65"/>
+
+  <!-- Small irrigation pond -->
+  <rect x="860" y="590" width="95" height="62" rx="10" transform="rotate(-6 860 590)" fill="#13252D" stroke="#2B4E5E" stroke-width="2"/>
+
+  <!-- Morning golden-lime sunlight wash across main fields -->
+  <polygon points="480,190 1070,130 1125,395 455,445" fill="url(#sunBeam)"/>
+  <rect width="1600" height="900" fill="url(#vignette)"/>
+</svg>
