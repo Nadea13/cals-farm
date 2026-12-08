@@ -17,6 +17,9 @@ coverage/
 # Environment variables
 .env*.local
 
+# Local AI tooling
+.agents/
+
 # Logs & OS files
 npm-debug.log*
 yarn-debug.log*
