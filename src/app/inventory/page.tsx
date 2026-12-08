@@ -74,8 +74,21 @@ export default function InventoryPage() {
       </div>
 
       {(items ?? []).length === 0 ? (
-        <div className="surface-card p-6 text-center text-sm text-[var(--text-secondary)] sm:p-8">
-          คลังสต็อกยังว่างอยู่ กด &ldquo;รับของเข้าคลัง&rdquo; เพื่อเริ่มบันทึกปุ๋ยและยา
+        <div className="surface-card flex flex-col items-center gap-4 p-6 text-center sm:p-8">
+          <p className="text-base font-medium text-[var(--text-secondary)]">
+            ยังไม่มีสินค้าในคลังสต็อก
+          </p>
+          <button
+            type="button"
+            onClick={() => {
+              setReceiveItem(null);
+              setReceiveOpen(true);
+            }}
+            className="btn-field btn-primary"
+          >
+            <PackagePlus aria-hidden="true" strokeWidth={1.5} className="h-4 w-4" />
+            <span>รับของเข้าคลังรายการแรก</span>
+          </button>
         </div>
       ) : (
         <div className="grid grid-cols-1 gap-4 sm:gap-6 md:grid-cols-2">

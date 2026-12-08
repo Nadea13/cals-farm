@@ -1,6 +1,6 @@
 "use client";
 
-import { Edit3, Paperclip, Trash2 } from "lucide-react";
+import { Edit3, Paperclip, Plus, Trash2 } from "lucide-react";
 import { softDeleteMeta } from "@/db/repositories/meta";
 import { db } from "@/db/schema";
 import type { Cycle, Plot, Transaction } from "@/db/types";
@@ -21,6 +21,8 @@ interface TransactionListProps {
   plots: Plot[];
   cycles: Cycle[];
   calendarMode: "BE" | "CE";
+  hasActiveFilter?: boolean;
+  onAdd?: () => void;
   onEdit: (tx: Transaction) => void;
 }
 
@@ -29,6 +31,8 @@ export function TransactionList({
   plots,
   cycles,
   calendarMode,
+  hasActiveFilter,
+  onAdd,
   onEdit,
 }: TransactionListProps) {
   const plotMap = new Map(plots.map((p) => [p.id, p.name]));
@@ -36,8 +40,16 @@ export function TransactionList({
 
   if (transactions.length === 0) {
     return (
-      <div className="surface-card p-8 text-center text-sm text-[var(--text-secondary)]">
-        ไม่พบรายการตามตัวกรองที่เลือก
+      <div className="surface-card flex flex-col items-center gap-4 p-6 text-center sm:p-8">
+        <p className="text-base font-medium text-[var(--text-secondary)]">
+          {hasActiveFilter ? "ไม่พบรายการบัญชีตามตัวกรองที่เลือก" : "ยังไม่มีรายการบัญชีในฟาร์ม"}
+        </p>
+        {onAdd && (
+          <button type="button" onClick={onAdd} className="btn-field btn-primary">
+            <Plus aria-hidden="true" strokeWidth={1.5} className="h-4 w-4" />
+            <span>จดรายรับ-รายจ่ายรายการแรก</span>
+          </button>
+        )}
       </div>
     );
   }

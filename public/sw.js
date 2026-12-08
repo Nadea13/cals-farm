@@ -1,4 +1,4 @@
-const CACHE_NAME = "cals-farm-pwa-v29";
+const CACHE_NAME = "cals-farm-pwa-v30";
 const APP_SHELL_ROUTES = [
   "/",
   "/plots",

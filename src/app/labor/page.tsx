@@ -77,8 +77,18 @@ export default function LaborPage() {
       </div>
 
       {(workers ?? []).length === 0 ? (
-        <div className="surface-card p-6 text-center text-sm text-[var(--text-secondary)] sm:p-8">
-          ยังไม่มีรายชื่อคนงาน กด &ldquo;เพิ่มคนงาน&rdquo; เพื่อเริ่มบันทึกค่าแรงและเงินเบิกล่วงหน้า
+        <div className="surface-card flex flex-col items-center gap-4 p-6 text-center sm:p-8">
+          <p className="text-base font-medium text-[var(--text-secondary)]">
+            ยังไม่มีรายชื่อคนงานในฟาร์ม
+          </p>
+          <button
+            type="button"
+            onClick={() => setWorkerModalOpen(true)}
+            className="btn-field btn-primary"
+          >
+            <UserPlus aria-hidden="true" strokeWidth={1.5} className="h-4 w-4" />
+            <span>เพิ่มคนงานคนแรกของคุณ</span>
+          </button>
         </div>
       ) : (
         <div className="grid grid-cols-1 gap-4 sm:gap-6 md:grid-cols-2">

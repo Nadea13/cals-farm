@@ -48,6 +48,7 @@ export default function HarvestPage() {
         cycles={cycles ?? []}
         calendarMode={profile?.calendarMode ?? "BE"}
         onShareLine={setLineCard}
+        onAdd={() => setModalOpen(true)}
       />
 
       <HarvestSaleModal open={modalOpen} onClose={() => setModalOpen(false)} />

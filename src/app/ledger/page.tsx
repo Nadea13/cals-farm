@@ -139,6 +139,11 @@ function LedgerContent() {
             plots={plots ?? []}
             cycles={cycles ?? []}
             calendarMode={profile?.calendarMode ?? "BE"}
+            hasActiveFilter={Boolean(filterPlotId || filterType)}
+            onAdd={() => {
+              setEditingTx(null);
+              setTxModalOpen(true);
+            }}
             onEdit={(tx) => {
               setEditingTx(tx);
               setTxModalOpen(true);

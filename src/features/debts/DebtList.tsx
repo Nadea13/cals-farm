@@ -52,8 +52,14 @@ export function DebtList() {
       </div>
 
       {(debts ?? []).length === 0 ? (
-        <div className="surface-card p-8 text-center text-sm text-[var(--text-secondary)]">
-          ยังไม่มีรายการหนี้สินหรือเงินเชื่อร้านเกษตร
+        <div className="surface-card flex flex-col items-center gap-4 p-6 text-center sm:p-8">
+          <p className="text-base font-medium text-[var(--text-secondary)]">
+            ยังไม่มีรายการหนี้สินหรือเงินเชื่อร้านเกษตร
+          </p>
+          <button type="button" onClick={() => setAddOpen(true)} className="btn-field btn-primary">
+            <Plus aria-hidden="true" strokeWidth={1.5} className="h-4 w-4" />
+            <span>เพิ่มรายการเงินเชื่อ / ธ.ก.ส.</span>
+          </button>
         </div>
       ) : (
         <div className="space-y-4">

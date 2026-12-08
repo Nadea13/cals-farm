@@ -1,6 +1,6 @@
 "use client";
 
-import { Share2, Trash2 } from "lucide-react";
+import { Plus, Share2, Trash2 } from "lucide-react";
 import { softDeleteMeta } from "@/db/repositories/meta";
 import { db } from "@/db/schema";
 import type { Cycle, HarvestSale, Plot } from "@/db/types";
@@ -14,20 +14,30 @@ export function HarvestSaleList({
   cycles,
   calendarMode,
   onShareLine,
+  onAdd,
 }: {
   sales: HarvestSale[];
   plots: Plot[];
   cycles: Cycle[];
   calendarMode: "BE" | "CE";
   onShareLine: (card: LineCardData) => void;
+  onAdd?: () => void;
 }) {
   const plotMap = new Map(plots.map((p) => [p.id, p.name]));
   const cycleMap = new Map(cycles.map((c) => [c.id, c.name]));
 
   if (sales.length === 0) {
     return (
-      <div className="surface-card p-6 text-center text-sm text-[var(--text-secondary)] sm:p-8">
-        ยังไม่มีประวัติการขายผลผลิต
+      <div className="surface-card flex flex-col items-center gap-4 p-6 text-center sm:p-8">
+        <p className="text-base font-medium text-[var(--text-secondary)]">
+          ยังไม่มีประวัติการขายผลผลิต
+        </p>
+        {onAdd && (
+          <button type="button" onClick={onAdd} className="btn-field btn-primary">
+            <Plus aria-hidden="true" strokeWidth={1.5} className="h-4 w-4" />
+            <span>บันทึกขายผลผลิตครั้งแรก</span>
+          </button>
+        )}
       </div>
     );
   }

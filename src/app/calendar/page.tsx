@@ -89,8 +89,14 @@ export default function CalendarPage() {
         </div>
 
         {displayedActivities.length === 0 ? (
-          <div className="p-6 text-center text-sm text-[var(--text-secondary)] sm:p-8">
-            ไม่มีกิจกรรมในวันที่เลือก
+          <div className="flex flex-col items-center gap-4 p-6 text-center sm:p-8">
+            <p className="text-base font-medium text-[var(--text-secondary)]">
+              {selectedDate ? "ไม่มีกิจกรรมในวันที่เลือก" : "ยังไม่มีแผนงานหรือกิจกรรมในปฏิทิน"}
+            </p>
+            <button type="button" onClick={() => setAddOpen(true)} className="btn-field btn-primary">
+              <Plus aria-hidden="true" strokeWidth={1.5} className="h-4 w-4" />
+              <span>เพิ่มกิจกรรม / ใช้เทมเพลต</span>
+            </button>
           </div>
         ) : (
           <div className="divide-y divide-[var(--border-hairline)]">
