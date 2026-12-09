@@ -28,6 +28,7 @@ describe("Clean initialization & optional demo farm", () => {
     const profiles = await db.farmProfile.toArray();
     expect(profiles).toHaveLength(1);
     expect(profiles[0].isDemo).toBe(false);
+    expect(profiles[0].province).toBe("กรุงเทพมหานคร");
     expect(await db.plots.count()).toBe(0);
     expect(await db.cycles.count()).toBe(0);
     expect(await db.transactions.count()).toBe(0);
@@ -54,6 +55,7 @@ describe("Clean initialization & optional demo farm", () => {
 
     const emptyProfile = await resetToEmptyFarm(db);
     expect(emptyProfile.isDemo).toBe(false);
+    expect(emptyProfile.province).toBe("กรุงเทพมหานคร");
     expect(await db.farmProfile.count()).toBe(1);
     expect(await db.plots.count()).toBe(0);
     expect(await db.cycles.count()).toBe(0);

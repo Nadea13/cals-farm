@@ -22,6 +22,7 @@ import {
   calculatePolygonCenter,
   type GeoPoint,
 } from "@/domain/geoArea";
+import { DEFAULT_THAI_PROVINCE } from "@/domain/thaiCropBenchmarks";
 
 interface MapAreaMeasureModalProps {
   open: boolean;
@@ -41,7 +42,10 @@ interface SearchHit {
 type BaseLayerKind = "satellite" | "street";
 
 const EXIT_DURATION_MS = 220;
-const DEFAULT_THAILAND_CENTER: GeoPoint = { lat: 14.4745, lng: 100.1177 };
+const DEFAULT_THAILAND_CENTER: GeoPoint = {
+  lat: DEFAULT_THAI_PROVINCE.latitude,
+  lng: DEFAULT_THAI_PROVINCE.longitude,
+};
 
 const TILE_LAYERS: Record<
   BaseLayerKind,

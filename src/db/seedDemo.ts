@@ -1,4 +1,5 @@
 import type { GeoPoint } from "@/domain/geoArea";
+import { DEFAULT_THAI_PROVINCE } from "@/domain/thaiCropBenchmarks";
 import { createMeta } from "./repositories/meta";
 import type { CalsFarmDB } from "./schema";
 import type {
@@ -39,6 +40,7 @@ export const DEMO_PLOT_BOUNDARIES: Record<string, GeoPoint[]> = {
 };
 
 export const DEMO_OPT_IN_STORAGE_KEY = "cals-farm-demo-opt-in";
+export const DEFAULT_PROVINCE_BKK_MIGRATED_KEY = "cals-farm-default-province-bkk-v1";
 
 let seedPromise: Promise<void> | null = null;
 
@@ -72,6 +74,29 @@ export async function ensureSeeded(db: CalsFarmDB): Promise<void> {
                 boundaryPoints: DEMO_PLOT_BOUNDARIES[plot.id],
               }))
             );
+          }
+        } else if (profile) {
+          const alreadyMigrated =
+            typeof window !== "undefined" &&
+            window.localStorage.getItem(DEFAULT_PROVINCE_BKK_MIGRATED_KEY) === "1";
+          if (!alreadyMigrated) {
+            if (
+              profile.farmName === "ฟาร์มของฉัน" &&
+              profile.ownerName === "เจ้าของฟาร์ม" &&
+              profile.province === "สุพรรณบุรี" &&
+              profile.district === "เมืองสุพรรณบุรี"
+            ) {
+              await db.farmProfile.put({
+                ...profile,
+                province: DEFAULT_THAI_PROVINCE.province,
+                district: "พระนคร",
+                latitude: DEFAULT_THAI_PROVINCE.latitude,
+                longitude: DEFAULT_THAI_PROVINCE.longitude,
+              });
+            }
+            if (typeof window !== "undefined") {
+              window.localStorage.setItem(DEFAULT_PROVINCE_BKK_MIGRATED_KEY, "1");
+            }
           }
         }
       }
@@ -132,10 +157,10 @@ export async function resetToEmptyFarm(db: CalsFarmDB): Promise<FarmProfile> {
     ...createMeta("farm-main"),
     farmName: "ฟาร์มของฉัน",
     ownerName: "เจ้าของฟาร์ม",
-    province: "สุพรรณบุรี",
-    district: "เมืองสุพรรณบุรี",
-    latitude: 14.4745,
-    longitude: 100.1177,
+    province: DEFAULT_THAI_PROVINCE.province,
+    district: "พระนคร",
+    latitude: DEFAULT_THAI_PROVINCE.latitude,
+    longitude: DEFAULT_THAI_PROVINCE.longitude,
     isDemo: false,
     largeTextMode: false,
     calendarMode: "BE",

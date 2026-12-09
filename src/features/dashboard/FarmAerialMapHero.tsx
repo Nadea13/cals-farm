@@ -19,6 +19,7 @@ import { formatThaiArea, sqWahToSqMeters } from "@/domain/area";
 import { calculateCycleMetrics } from "@/domain/costing";
 import type { GeoPoint } from "@/domain/geoArea";
 import { formatBaht } from "@/domain/money";
+import { DEFAULT_THAI_PROVINCE } from "@/domain/thaiCropBenchmarks";
 import { diffDays, formatThaiDate, getTodayIso } from "@/domain/thaiDate";
 import { MapAreaMeasureModal } from "@/features/plots/MapAreaMeasureModal";
 import { openTutorialTour } from "@/features/tutorial/FirstVisitTutorialModal";
@@ -84,8 +85,8 @@ export function FarmAerialMapHero({
 
   const selectedHasBoundary = (selectedPlot?.boundaryPoints?.length ?? 0) >= 3;
   const defaultCenter: GeoPoint = {
-    lat: latitude ?? 14.4745,
-    lng: longitude ?? 100.1177,
+    lat: latitude ?? DEFAULT_THAI_PROVINCE.latitude,
+    lng: longitude ?? DEFAULT_THAI_PROVINCE.longitude,
   };
 
   const todayIso = getTodayIso();
@@ -136,7 +137,11 @@ export function FarmAerialMapHero({
                 <span className="status-dot shrink-0 bg-[var(--accent)]" aria-hidden="true" />
                 <span className="truncate">
                   {farmName ?? "Cals Farm"}
-                  {province ? ` · จ.${province}` : ""}
+                  {province
+                    ? province === "กรุงเทพมหานคร"
+                      ? ` · ${province}`
+                      : ` · จ.${province}`
+                    : ""}
                 </span>
               </div>
               <span className="font-mono-num pointer-events-auto hidden rounded-full border border-[var(--border-strong)] bg-[var(--bg-glass)] px-3 py-1 text-[11px] text-[var(--text-secondary)] shadow-[var(--shadow-card)] backdrop-blur-md sm:inline-block">

@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { DEFAULT_THAI_PROVINCE, THAI_PROVINCE_COORDS } from "../thaiCropBenchmarks";
 import {
   findNearestThaiProvince,
   formatBigDataCloudThaiPlace,
@@ -56,5 +57,25 @@ describe("Thai reverse-geocode place name formatter", () => {
     const place = findNearestThaiProvince(14.54, 104.48);
     expect(place.shortLabel).toBe("ศรีสะเกษ");
     expect(place.fullLabel).toBe("พื้นที่ใกล้ จ.ศรีสะเกษ");
+  });
+
+  it("provides all 77 Thai provinces with กรุงเทพมหานคร first and remaining sorted ก-ฮ", () => {
+    expect(THAI_PROVINCE_COORDS).toHaveLength(77);
+    expect(THAI_PROVINCE_COORDS[0].province).toBe("กรุงเทพมหานคร");
+    expect(DEFAULT_THAI_PROVINCE.province).toBe("กรุงเทพมหานคร");
+
+    const uniqueNames = new Set(THAI_PROVINCE_COORDS.map((p) => p.province));
+    expect(uniqueNames.size).toBe(77);
+
+    const rest = THAI_PROVINCE_COORDS.slice(1).map((p) => p.province);
+    const sortedRest = [...rest].sort((a, b) => a.localeCompare(b, "th"));
+    expect(rest).toEqual(sortedRest);
+
+    for (const item of THAI_PROVINCE_COORDS) {
+      expect(item.latitude).toBeGreaterThanOrEqual(5.5);
+      expect(item.latitude).toBeLessThanOrEqual(20.6);
+      expect(item.longitude).toBeGreaterThanOrEqual(97);
+      expect(item.longitude).toBeLessThanOrEqual(106);
+    }
   });
 });

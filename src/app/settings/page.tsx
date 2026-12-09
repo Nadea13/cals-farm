@@ -26,7 +26,7 @@ import { isNotDeleted, touchMeta, useSafeLiveQuery } from "@/db/repositories/bas
 import { db } from "@/db/schema";
 import { DEMO_OPT_IN_STORAGE_KEY, resetToEmptyFarm, seedDemoFarm } from "@/db/seedDemo";
 import type { OverheadAllocationMethod } from "@/db/types";
-import { THAI_PROVINCE_COORDS } from "@/domain/thaiCropBenchmarks";
+import { DEFAULT_THAI_PROVINCE, THAI_PROVINCE_COORDS } from "@/domain/thaiCropBenchmarks";
 import { openTutorialTour } from "@/features/tutorial/FirstVisitTutorialModal";
 import { exportFarmToExcel, exportTransactionsToCsv } from "@/lib/exportExcel";
 
@@ -50,9 +50,9 @@ export default function SettingsPage() {
     0
   );
 
-  const [farmName, setFarmName] = useState("");
-  const [ownerName, setOwnerName] = useState("");
-  const [province, setProvince] = useState("สุพรรณบุรี");
+  const [farmName, setFarmName] = useState("ฟาร์มของฉัน");
+  const [ownerName, setOwnerName] = useState("เจ้าของฟาร์ม");
+  const [province, setProvince] = useState(DEFAULT_THAI_PROVINCE.province);
   const [calendarMode, setCalendarMode] = useState<"BE" | "CE">("BE");
   const [overheadMethod, setOverheadMethod] = useState<OverheadAllocationMethod>("area");
   const [editOrder, setEditOrder] = useState<ProfileFieldKey[]>([]);
@@ -360,9 +360,9 @@ export default function SettingsPage() {
             {renderInlineSaveBar("ownerName")}
           </div>
           <div>
-            <label className="mb-1 block text-xs font-medium text-[var(--text-secondary)]">จังหวัด (พยากรณ์อากาศ)</label>
+            <label className="mb-1 block text-xs font-medium text-[var(--text-secondary)]">จังหวัด</label>
             <SelectDropdown
-              ariaLabel="จังหวัด (พยากรณ์อากาศ)"
+              ariaLabel="จังหวัด"
               value={province}
               onChange={(nextVal) => {
                 setProvince(nextVal);

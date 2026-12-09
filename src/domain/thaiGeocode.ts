@@ -1,4 +1,4 @@
-import { THAI_PROVINCE_COORDS } from "@/domain/thaiCropBenchmarks";
+import { DEFAULT_THAI_PROVINCE, THAI_PROVINCE_COORDS } from "@/domain/thaiCropBenchmarks";
 
 export interface ThaiPlaceName {
   shortLabel: string;
@@ -165,8 +165,8 @@ export function findNearestThaiProvince(lat: number, lng: number): ThaiPlaceName
     }
   }
 
-  const provinceName = nearest?.province ?? "สุพรรณบุรี";
-  const normalizedProvince = normalizeProvinceName(provinceName) ?? "จ.สุพรรณบุรี";
+  const provinceName = nearest?.province ?? DEFAULT_THAI_PROVINCE.province;
+  const normalizedProvince = normalizeProvinceName(provinceName) ?? DEFAULT_THAI_PROVINCE.province;
 
   return {
     shortLabel: provinceName,

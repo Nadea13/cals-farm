@@ -17,7 +17,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { SelectDropdown } from "@/components/ui/SelectDropdown";
 import { useSafeLiveQuery } from "@/db/repositories/baseRepo";
 import { db } from "@/db/schema";
-import { THAI_PROVINCE_COORDS } from "@/domain/thaiCropBenchmarks";
+import { DEFAULT_THAI_PROVINCE, THAI_PROVINCE_COORDS } from "@/domain/thaiCropBenchmarks";
 import { parseIsoDateParts } from "@/domain/thaiDate";
 import { findNearestThaiProvince } from "@/domain/thaiGeocode";
 import {
@@ -118,9 +118,9 @@ function WeatherConditionIcon({
 export function WeatherAdvisoryCard() {
   const profile = useSafeLiveQuery(async () => (await db.farmProfile.toArray())[0], []);
   const [location, setLocation] = useState<ActiveLocation>({
-    label: "สุพรรณบุรี",
-    lat: 14.4745,
-    lng: 100.1177,
+    label: DEFAULT_THAI_PROVINCE.province,
+    lat: DEFAULT_THAI_PROVINCE.latitude,
+    lng: DEFAULT_THAI_PROVINCE.longitude,
   });
   const hasManualLocation = useRef(false);
   const gpsRequestSeq = useRef(0);
@@ -218,9 +218,9 @@ export function WeatherAdvisoryCard() {
   useEffect(() => {
     if (!profile || hasManualLocation.current) return;
     setLocation({
-      label: profile.province || "สุพรรณบุรี",
-      lat: profile.latitude ?? 14.4745,
-      lng: profile.longitude ?? 100.1177,
+      label: profile.province || DEFAULT_THAI_PROVINCE.province,
+      lat: profile.latitude ?? DEFAULT_THAI_PROVINCE.latitude,
+      lng: profile.longitude ?? DEFAULT_THAI_PROVINCE.longitude,
     });
   }, [profile]);
 
@@ -363,7 +363,7 @@ export function WeatherAdvisoryCard() {
     ? "__gps__"
     : THAI_PROVINCE_COORDS.some((p) => p.province === location.label)
     ? location.label
-    : "สุพรรณบุรี";
+    : DEFAULT_THAI_PROVINCE.province;
 
   const updatedTimeLabel = bundle?.fetchedAt
     ? new Date(bundle.fetchedAt).toLocaleTimeString("th-TH", {
