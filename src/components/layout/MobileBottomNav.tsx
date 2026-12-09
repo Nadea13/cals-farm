@@ -37,9 +37,24 @@ const MORE_MOBILE_ROUTES = [
   { href: "/tutorial", shortLabel: "คู่มือใช้งาน", icon: HelpCircle },
 ] as const;
 
+const EXIT_DURATION_MS = 220;
+
 export function MobileBottomNav() {
   const pathname = usePathname();
   const [drawerOpen, setDrawerOpen] = useState(false);
+  const [rendered, setRendered] = useState(false);
+
+  useEffect(() => {
+    if (drawerOpen) {
+      setRendered(true);
+      return;
+    }
+    if (!rendered) return;
+    const timer = window.setTimeout(() => {
+      setRendered(false);
+    }, EXIT_DURATION_MS);
+    return () => window.clearTimeout(timer);
+  }, [drawerOpen, rendered]);
 
   useEffect(() => {
     if (!drawerOpen) return;
@@ -54,6 +69,7 @@ export function MobileBottomNav() {
     href === "/" ? pathname === "/" : pathname === href || pathname.startsWith(`${href}/`);
 
   const isMoreActive = MORE_MOBILE_ROUTES.some((item) => isRouteActive(item.href));
+  const isClosing = !drawerOpen && rendered;
 
   return (
     <>
@@ -110,18 +126,24 @@ export function MobileBottomNav() {
         </nav>
       </div>
 
-      {drawerOpen && (
+      {(drawerOpen || rendered) && (
         <div
           role="dialog"
           aria-modal="true"
           aria-label="เมนูเพิ่มเติม"
-          onClick={() => setDrawerOpen(false)}
-          className="animate-backdrop-fade no-print fixed inset-0 z-[60] flex flex-col justify-end bg-black/60 backdrop-blur-[3px] lg:hidden"
+          onClick={() => {
+            if (!isClosing) setDrawerOpen(false);
+          }}
+          className={`no-print fixed inset-0 z-[60] flex flex-col justify-end bg-black/60 backdrop-blur-[3px] lg:hidden ${
+            isClosing ? "animate-backdrop-fade-out pointer-events-none" : "animate-backdrop-fade"
+          }`}
         >
           <div
             onClick={(e) => e.stopPropagation()}
             style={{ boxShadow: "var(--shadow-float)" }}
-            className="animate-bottom-sheet w-full rounded-t-[24px] border-t border-[var(--border-strong)] bg-[var(--bg-card)] px-4 pt-3 pb-[max(24px,env(safe-area-inset-bottom))] sm:px-6 sm:pb-[max(28px,env(safe-area-inset-bottom))]"
+            className={`w-full rounded-t-[24px] border-t border-[var(--border-strong)] bg-[var(--bg-card)] px-4 pt-3 pb-[max(24px,env(safe-area-inset-bottom))] sm:px-6 sm:pb-[max(28px,env(safe-area-inset-bottom))] ${
+              isClosing ? "animate-bottom-sheet-exit" : "animate-bottom-sheet"
+            }`}
           >
             <div
               aria-hidden="true"

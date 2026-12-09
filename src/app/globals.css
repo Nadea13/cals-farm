@@ -605,6 +605,15 @@ html[data-theme="dark"] .cals-map-canvas[data-layer="street"] .leaflet-tile-pane
   }
 }
 
+@keyframes bottomSheetDown {
+  from {
+    transform: translateY(0);
+  }
+  to {
+    transform: translateY(100%);
+  }
+}
+
 @keyframes backdropFadeIn {
   from {
     opacity: 0;
@@ -644,6 +653,10 @@ html[data-theme="dark"] .cals-map-canvas[data-layer="street"] .leaflet-tile-pane
 
 .animate-bottom-sheet {
   animation: bottomSheetUp 240ms var(--ease-out) both;
+}
+
+.animate-bottom-sheet-exit {
+  animation: bottomSheetDown 220ms var(--ease-out) forwards;
 }
 
 .animate-backdrop-fade {
