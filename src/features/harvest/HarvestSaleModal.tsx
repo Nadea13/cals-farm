@@ -1,21 +1,39 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import { Modal } from "@/components/ui/Modal";
+import { PhotoAttachmentPicker } from "@/components/ui/PhotoAttachmentPicker";
+import { SelectDropdown } from "@/components/ui/SelectDropdown";
+import { ThaiDateInput } from "@/components/ui/ThaiDateInput";
 import { createMeta, isNotDeleted, useSafeLiveQuery } from "@/db/repositories/baseRepo";
 import { db } from "@/db/schema";
 import type { HarvestSale, Transaction, WeightUnit } from "@/db/types";
 import { resolveLedgerFlags } from "@/domain/costing";
-import { calculateHarvestSale, convertWeightToKg } from "@/domain/harvestMath";
+import {
+  calculateHarvestSale,
+  convertWeightToKg,
+  getShareRecipientLabel,
+  resolveEffectiveProfitShareRule,
+} from "@/domain/harvestMath";
 import { formatBaht } from "@/domain/money";
 import { getTodayIso } from "@/domain/thaiDate";
-import { Modal } from "@/components/ui/Modal";
-import { PhotoAttachmentPicker } from "@/components/ui/PhotoAttachmentPicker";
-import { ThaiDateInput } from "@/components/ui/ThaiDateInput";
 
 interface HarvestSaleModalProps {
   open: boolean;
   onClose: () => void;
 }
+
+const WEIGHT_UNIT_OPTIONS: { value: WeightUnit; label: string }[] = [
+  { value: "kg", label: "กิโลกรัม (กก.)" },
+  { value: "ton", label: "ตัน (1,000 กก.)" },
+  { value: "kwian", label: "เกวียน (1,000 กก.)" },
+];
+
+const PAYMENT_RECEIVED_OPTIONS: { value: "cash" | "transfer" | "pending"; label: string }[] = [
+  { value: "transfer", label: "โอนเข้าบัญชีแล้ว" },
+  { value: "cash", label: "รับเงินสดแล้ว" },
+  { value: "pending", label: "รอโอน (ค้างรับจากล้ง)" },
+];
 
 export function HarvestSaleModal({ open, onClose }: HarvestSaleModalProps) {
   const profile = useSafeLiveQuery(async () => (await db.farmProfile.toArray())[0], []);
@@ -56,7 +74,10 @@ export function HarvestSaleModal({ open, onClose }: HarvestSaleModalProps) {
     setDate(getTodayIso());
     const fp = (plots ?? [])[0];
     setPlotId(fp?.id ?? "");
-    const fc = (cycles ?? []).find((c) => c.plotId === fp?.id && c.status !== "closed") ?? (cycles ?? [])[0];
+    const fc =
+      (cycles ?? []).find((c) => c.plotId === fp?.id && c.status !== "closed") ??
+      (cycles ?? []).find((c) => c.plotId === fp?.id) ??
+      (cycles ?? [])[0];
     setCycleId(fc?.id ?? "");
     if (fc) setPricePerKgInput(String(fc.targetPricePerKg || 14));
     setBuyerName("");
@@ -73,7 +94,13 @@ export function HarvestSaleModal({ open, onClose }: HarvestSaleModalProps) {
   }, [open, plots, cycles]);
 
   const availableCycles = (cycles ?? []).filter((c) => c.plotId === plotId);
+  const selectedPlot = (plots ?? []).find((p) => p.id === plotId);
   const selectedCycle = (cycles ?? []).find((c) => c.id === cycleId);
+  const effectiveShareRule = resolveEffectiveProfitShareRule(
+    selectedCycle?.profitShareRule,
+    selectedPlot
+  );
+  const shareRecipientLabel = getShareRecipientLabel(effectiveShareRule?.shareWith);
 
   const cycleDirectCost = (transactions ?? [])
     .filter((t) => t.cycleId === cycleId && t.affectsPlotCost && t.type === "expense")
@@ -87,7 +114,7 @@ export function HarvestSaleModal({ open, onClose }: HarvestSaleModalProps) {
     transportCost: Number(transportCostInput) || 0,
     brokerFee: Number(brokerFeeInput) || 0,
     otherDeduction: Number(otherDeductionInput) || 0,
-    profitShareRule: selectedCycle?.profitShareRule,
+    profitShareRule: effectiveShareRule,
     cycleDirectCostForShare: cycleDirectCost,
   });
 
@@ -138,6 +165,9 @@ export function HarvestSaleModal({ open, onClose }: HarvestSaleModalProps) {
         brokerFee: Math.max(0, Number(brokerFeeInput) || 0),
         otherDeduction: Math.max(0, Number(otherDeductionInput) || 0),
         landownerShareAmount: calc.landownerShareAmount,
+        shareRecipient: effectiveShareRule?.enabled
+          ? (effectiveShareRule.shareWith ?? "landowner")
+          : undefined,
         netFarmerRevenue: calc.netFarmerRevenue,
         paymentReceived,
         transactionId: txId,
@@ -155,48 +185,47 @@ export function HarvestSaleModal({ open, onClose }: HarvestSaleModalProps) {
       open={open}
       onClose={onClose}
       title="บันทึกขายผลผลิต"
-      subtitle="หักความชื้น/สิ่งเจือปน ค่าขนส่ง นายหน้า และคำนวณแบ่งเจ้าของที่ให้อัตโนมัติ"
+      subtitle="หักความชื้น/สิ่งเจือปน ค่าขนส่ง นายหน้า และคำนวณแบ่งผลผลิตเจ้าของที่/ลูกจ้างอัตโนมัติ"
     >
       <form onSubmit={handleSubmit} className="space-y-4">
         <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
           <div>
             <label className="mb-1 block text-sm font-semibold">แปลง *</label>
-            <select
-              required
+            <SelectDropdown
+              ariaLabel="แปลง"
               value={plotId}
-              onChange={(e) => {
-                setPlotId(e.target.value);
-                const fc = (cycles ?? []).find((c) => c.plotId === e.target.value);
+              placeholder="เลือกแปลง"
+              onChange={(nextPlotId) => {
+                setPlotId(nextPlotId);
+                const fc =
+                  (cycles ?? []).find((c) => c.plotId === nextPlotId && c.status !== "closed") ??
+                  (cycles ?? []).find((c) => c.plotId === nextPlotId);
                 setCycleId(fc?.id ?? "");
                 if (fc) setPricePerKgInput(String(fc.targetPricePerKg || 14));
               }}
-              className="input-sunlit"
-            >
-              {(plots ?? []).map((p) => (
-                <option key={p.id} value={p.id}>
-                  {p.name}
-                </option>
-              ))}
-            </select>
+              options={(plots ?? []).map((p) => ({
+                value: p.id,
+                label: p.name,
+              }))}
+            />
           </div>
           <div>
             <label className="mb-1 block text-sm font-semibold">รอบปลูก *</label>
-            <select
-              required
+            <SelectDropdown
+              ariaLabel="รอบปลูก"
               value={cycleId}
-              onChange={(e) => {
-                setCycleId(e.target.value);
-                const fc = (cycles ?? []).find((c) => c.id === e.target.value);
+              placeholder={availableCycles.length === 0 ? "ยังไม่มีรอบปลูกในแปลงนี้" : "เลือกรอบปลูก"}
+              disabled={availableCycles.length === 0}
+              onChange={(nextCycleId) => {
+                setCycleId(nextCycleId);
+                const fc = (cycles ?? []).find((c) => c.id === nextCycleId);
                 if (fc) setPricePerKgInput(String(fc.targetPricePerKg || 14));
               }}
-              className="input-sunlit"
-            >
-              {availableCycles.map((c) => (
-                <option key={c.id} value={c.id}>
-                  {c.name}
-                </option>
-              ))}
-            </select>
+              options={availableCycles.map((c) => ({
+                value: c.id,
+                label: c.name,
+              }))}
+            />
           </div>
         </div>
 
@@ -232,15 +261,12 @@ export function HarvestSaleModal({ open, onClose }: HarvestSaleModalProps) {
         <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
           <div>
             <label className="mb-1 block text-xs font-semibold">หน่วยชั่งน้ำหนัก</label>
-            <select
+            <SelectDropdown
+              ariaLabel="หน่วยชั่งน้ำหนัก"
               value={weightUnit}
-              onChange={(e) => setWeightUnit(e.target.value as WeightUnit)}
-              className="input-sunlit"
-            >
-              <option value="kg">กิโลกรัม (กก.)</option>
-              <option value="ton">ตัน (1,000 กก.)</option>
-              <option value="kwian">เกวียน (1,000 กก.)</option>
-            </select>
+              onChange={(val) => setWeightUnit(val as WeightUnit)}
+              options={WEIGHT_UNIT_OPTIONS}
+            />
           </div>
           <div>
             <label className="mb-1 block text-xs font-semibold">น้ำหนักชั่งรวม ({weightUnit})</label>
@@ -280,62 +306,87 @@ export function HarvestSaleModal({ open, onClose }: HarvestSaleModalProps) {
         <div className="grid grid-cols-1 gap-3 sm:grid-cols-4">
           <div>
             <label className="mb-1 block text-xs font-semibold">ค่าขนส่ง (บ.)</label>
-            <input type="number" min={0} value={transportCostInput} onChange={(e) => setTransportCostInput(e.target.value)} className="input-sunlit" />
+            <input
+              type="number"
+              min={0}
+              value={transportCostInput}
+              onChange={(e) => setTransportCostInput(e.target.value)}
+              className="input-sunlit"
+            />
           </div>
           <div>
             <label className="mb-1 block text-xs font-semibold">ค่านายหน้า/ค่าวัด (บ.)</label>
-            <input type="number" min={0} value={brokerFeeInput} onChange={(e) => setBrokerFeeInput(e.target.value)} className="input-sunlit" />
+            <input
+              type="number"
+              min={0}
+              value={brokerFeeInput}
+              onChange={(e) => setBrokerFeeInput(e.target.value)}
+              className="input-sunlit"
+            />
           </div>
           <div>
             <label className="mb-1 block text-xs font-semibold">หักอื่นๆ (บ.)</label>
-            <input type="number" min={0} value={otherDeductionInput} onChange={(e) => setOtherDeductionInput(e.target.value)} className="input-sunlit" />
+            <input
+              type="number"
+              min={0}
+              value={otherDeductionInput}
+              onChange={(e) => setOtherDeductionInput(e.target.value)}
+              className="input-sunlit"
+            />
           </div>
           <div>
             <label className="mb-1 block text-xs font-semibold">การรับเงิน</label>
-            <select
+            <SelectDropdown
+              ariaLabel="การรับเงิน"
               value={paymentReceived}
-              onChange={(e) => setPaymentReceived(e.target.value as "cash" | "transfer" | "pending")}
-              className="input-sunlit"
-            >
-              <option value="transfer">โอนเข้าบัญชีแล้ว</option>
-              <option value="cash">รับเงินสดแล้ว</option>
-              <option value="pending">รอโอน (ค้างรับจากล้ง)</option>
-            </select>
+              onChange={(val) => setPaymentReceived(val as "cash" | "transfer" | "pending")}
+              options={PAYMENT_RECEIVED_OPTIONS}
+            />
           </div>
         </div>
 
         <div className="space-y-1.5 rounded-xl bg-[var(--bg-raised)] p-4 text-sm">
           <div className="flex justify-between">
             <span>น้ำหนักสุทธิ:</span>
-            <strong>{calc.netWeightKg.toLocaleString("th-TH")} กก.</strong>
+            <strong className="font-mono-num">{calc.netWeightKg.toLocaleString("th-TH")} กก.</strong>
           </div>
           <div className="flex justify-between">
             <span>ยอดขายก่อนหัก:</span>
-            <strong>{formatBaht(calc.grossRevenue)} บาท</strong>
+            <strong className="font-mono-num">{formatBaht(calc.grossRevenue)} บาท</strong>
           </div>
           <div className="flex justify-between text-[var(--semantic-negative)]">
             <span>หักค่าขนส่ง/นายหน้า/อื่นๆ:</span>
-            <strong>-{formatBaht(calc.totalSellingExpenses)} บาท</strong>
+            <strong className="font-mono-num">-{formatBaht(calc.totalSellingExpenses)} บาท</strong>
           </div>
-          {selectedCycle?.profitShareRule?.enabled && (
+          {effectiveShareRule?.enabled && (
             <div className="flex justify-between text-[var(--semantic-warning)]">
-              <span>ส่วนแบ่งเจ้าของที่ ({selectedCycle.profitShareRule.landownerPercent}%):</span>
-              <strong>-{formatBaht(calc.landownerShareAmount)} บาท</strong>
+              <span>
+                ส่วนแบ่ง{shareRecipientLabel} ({effectiveShareRule.landownerPercent}%):
+              </span>
+              <strong className="font-mono-num">-{formatBaht(calc.landownerShareAmount)} บาท</strong>
             </div>
           )}
           <div className="flex justify-between border-t border-[var(--border-hairline)] pt-1.5 text-base font-semibold text-[var(--accent)]">
             <span>รายรับสุทธิเข้าฟาร์ม:</span>
-            <span>{formatBaht(calc.netFarmerRevenue)} บาท</span>
+            <span className="font-mono-num">{formatBaht(calc.netFarmerRevenue)} บาท</span>
           </div>
         </div>
 
         <PhotoAttachmentPicker attachmentIds={attachmentIds} onChange={setAttachmentIds} label="แนบใบบิลล้ง/โรงสี" />
 
         <div className="flex justify-end gap-2">
-          <button type="button" onClick={onClose} className="btn-field border border-[var(--border-hairline)] bg-[var(--bg-card)]">
+          <button
+            type="button"
+            onClick={onClose}
+            className="btn-field border border-[var(--border-hairline)] bg-[var(--bg-card)]"
+          >
             ยกเลิก
           </button>
-          <button type="submit" className="btn-field bg-[var(--accent)] px-6 text-[var(--accent-fg)]">
+          <button
+            type="submit"
+            disabled={!plotId || !cycleId}
+            className="btn-field bg-[var(--accent)] px-6 text-[var(--accent-fg)] disabled:opacity-50"
+          >
             บันทึกการขาย
           </button>
         </div>

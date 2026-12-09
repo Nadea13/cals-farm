@@ -1,6 +1,7 @@
 import writeXlsxFile, { type Row } from "write-excel-file/browser";
 import { isNotDeleted } from "@/db/repositories/meta";
 import type { CalsFarmDB } from "@/db/schema";
+import type { Plot } from "@/db/types";
 import { formatThaiArea, sqWahToRaiDecimal } from "@/domain/area";
 import { COST_CATEGORY_LABELS } from "@/domain/costing";
 import { formatThaiDate } from "@/domain/thaiDate";
@@ -37,6 +38,21 @@ export async function exportFarmToExcel(db: CalsFarmDB): Promise<void> {
   const cycleMap = new Map(cycles.map((c) => [c.id, c.name]));
   const workerMap = new Map(workers.map((w) => [w.id, w.name]));
 
+  const ownershipLabel = (p: Plot) => {
+    const base =
+      p.ownership === "owned"
+        ? "ที่ดินตนเอง"
+        : p.ownership === "rented"
+        ? "เช่าที่ดิน"
+        : p.ownership === "shared_worker"
+        ? "แบ่งผลผลิตกับลูกจ้าง"
+        : "แบ่งผลผลิตกับเจ้าของที่";
+    return (p.ownership === "shared_profit" || p.ownership === "shared_worker") &&
+      (p.sharePercent ?? 0) > 0
+      ? `${base} (${p.sharePercent}%)`
+      : base;
+  };
+
   // 1. Plots
   const plotSheet = buildSheetRows(
     ["ชื่อแปลง", "ประเภท", "พื้นที่ (ไทย)", "พื้นที่ (ไร่)", "การถือครอง", "สถานะ"],
@@ -45,7 +61,7 @@ export async function exportFarmToExcel(db: CalsFarmDB): Promise<void> {
       p.enterpriseType,
       formatThaiArea(p.areaSqWah),
       sqWahToRaiDecimal(p.areaSqWah),
-      p.ownership,
+      ownershipLabel(p),
       p.isActive ? "ใช้งาน" : "พักแปลง",
     ])
   );
@@ -132,7 +148,7 @@ export async function exportFarmToExcel(db: CalsFarmDB): Promise<void> {
       "น้ำหนักสุทธิ (กก.)",
       "ราคา/กก.",
       "ยอดขายรวม",
-      "ส่วนแบ่งเจ้าของที่",
+      "ส่วนแบ่งผลผลิต (เจ้าของ/ลูกจ้าง)",
       "รายรับสุทธิฟาร์ม",
     ],
     harvestSales.map((s) => [

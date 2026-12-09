@@ -2,13 +2,14 @@
 
 import { MapPin } from "lucide-react";
 import { useEffect, useState } from "react";
+import { Modal } from "@/components/ui/Modal";
+import { SelectDropdown } from "@/components/ui/SelectDropdown";
+import { ThaiAreaInput } from "@/components/ui/ThaiAreaInput";
 import { useSafeLiveQuery } from "@/db/repositories/baseRepo";
 import { createMeta, touchMeta } from "@/db/repositories/meta";
 import { db } from "@/db/schema";
 import type { EnterpriseType, LandOwnership, Plot } from "@/db/types";
 import type { GeoPoint } from "@/domain/geoArea";
-import { Modal } from "@/components/ui/Modal";
-import { ThaiAreaInput } from "@/components/ui/ThaiAreaInput";
 import { MapAreaMeasureModal } from "./MapAreaMeasureModal";
 
 interface PlotFormModalProps {
@@ -16,6 +17,21 @@ interface PlotFormModalProps {
   onClose: () => void;
   editingPlot?: Plot | null;
 }
+
+const ENTERPRISE_OPTIONS: { value: EnterpriseType; label: string }[] = [
+  { value: "annual_crop", label: "นาข้าว / พืชไร่ / ผักตามรอบ" },
+  { value: "perennial", label: "ไม้ผล / ยางพารา / ปาล์ม (ไม้ยืนต้น)" },
+  { value: "mixed", label: "เกษตรผสมผสาน" },
+  { value: "livestock", label: "ปศุสัตว์ (โครงสร้างรองรับ)" },
+  { value: "aquaculture", label: "ประมง (โครงสร้างรองรับ)" },
+];
+
+const OWNERSHIP_OPTIONS: { value: LandOwnership; label: string }[] = [
+  { value: "owned", label: "ที่ดินของตนเอง" },
+  { value: "rented", label: "เช่าที่ดินทำกิน" },
+  { value: "shared_profit", label: "ทำแบ่งผลผลิตกับเจ้าของที่" },
+  { value: "shared_worker", label: "ทำแบ่งผลผลิตกับลูกจ้าง" },
+];
 
 export function PlotFormModal({ open, onClose, editingPlot }: PlotFormModalProps) {
   const profile = useSafeLiveQuery(async () => (await db.farmProfile.toArray())[0], []);
@@ -26,6 +42,7 @@ export function PlotFormModal({ open, onClose, editingPlot }: PlotFormModalProps
   const [mapOpen, setMapOpen] = useState(false);
   const [ownership, setOwnership] = useState<LandOwnership>("owned");
   const [annualRentBaht, setAnnualRentBaht] = useState("");
+  const [sharePercent, setSharePercent] = useState("30");
   const [soilType, setSoilType] = useState("");
   const [waterSource, setWaterSource] = useState("");
   const [notes, setNotes] = useState("");
@@ -43,6 +60,13 @@ export function PlotFormModal({ open, onClose, editingPlot }: PlotFormModalProps
       setBoundaryPoints(editingPlot.boundaryPoints ?? []);
       setOwnership(editingPlot.ownership);
       setAnnualRentBaht(editingPlot.annualRentBaht ? String(editingPlot.annualRentBaht) : "");
+      setSharePercent(
+        editingPlot.sharePercent !== undefined
+          ? String(editingPlot.sharePercent)
+          : editingPlot.ownership === "shared_worker"
+          ? "40"
+          : "30"
+      );
       setSoilType(editingPlot.soilType ?? "");
       setWaterSource(editingPlot.waterSource ?? "");
       setNotes(editingPlot.notes ?? "");
@@ -54,6 +78,7 @@ export function PlotFormModal({ open, onClose, editingPlot }: PlotFormModalProps
       setBoundaryPoints([]);
       setOwnership("owned");
       setAnnualRentBaht("");
+      setSharePercent("30");
       setSoilType("");
       setWaterSource("");
       setNotes("");
@@ -61,9 +86,24 @@ export function PlotFormModal({ open, onClose, editingPlot }: PlotFormModalProps
     }
   }, [open, editingPlot]);
 
+  const handleOwnershipChange = (nextVal: LandOwnership) => {
+    setOwnership(nextVal);
+    if (nextVal === "shared_worker" && ownership !== "shared_worker" && (!editingPlot || editingPlot.sharePercent === undefined)) {
+      setSharePercent("40");
+    } else if (nextVal === "shared_profit" && ownership !== "shared_profit" && (!editingPlot || editingPlot.sharePercent === undefined)) {
+      setSharePercent("30");
+    }
+  };
+
+  const isSharedOwnership = ownership === "shared_profit" || ownership === "shared_worker";
+  const clampedSharePct = Math.min(100, Math.max(0, Number(sharePercent) || 0));
+  const farmerKeepPct = Math.round((100 - clampedSharePct) * 10) / 10;
+
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!name.trim() || areaSqWah <= 0) return;
+
+    const cleanSharePercent = isSharedOwnership ? clampedSharePct : undefined;
 
     const payload: Plot = editingPlot
       ? touchMeta({
@@ -74,6 +114,7 @@ export function PlotFormModal({ open, onClose, editingPlot }: PlotFormModalProps
           boundaryPoints: boundaryPoints.length >= 3 ? boundaryPoints : undefined,
           ownership,
           annualRentBaht: ownership === "rented" ? Number(annualRentBaht) || 0 : undefined,
+          sharePercent: cleanSharePercent,
           soilType: soilType.trim() || undefined,
           waterSource: waterSource.trim() || undefined,
           notes: notes.trim() || undefined,
@@ -87,6 +128,7 @@ export function PlotFormModal({ open, onClose, editingPlot }: PlotFormModalProps
           boundaryPoints: boundaryPoints.length >= 3 ? boundaryPoints : undefined,
           ownership,
           annualRentBaht: ownership === "rented" ? Number(annualRentBaht) || 0 : undefined,
+          sharePercent: cleanSharePercent,
           soilType: soilType.trim() || undefined,
           waterSource: waterSource.trim() || undefined,
           notes: notes.trim() || undefined,
@@ -137,104 +179,131 @@ export function PlotFormModal({ open, onClose, editingPlot }: PlotFormModalProps
             }
           />
 
-        <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+          <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+            <div>
+              <label className="mb-1 block text-sm font-semibold">ประเภทแปลงเกษตร</label>
+              <SelectDropdown
+                ariaLabel="ประเภทแปลงเกษตร"
+                value={enterpriseType}
+                onChange={(val) => setEnterpriseType(val as EnterpriseType)}
+                options={ENTERPRISE_OPTIONS}
+              />
+            </div>
+            <div>
+              <label className="mb-1 block text-sm font-semibold">สิทธิการถือครองที่ดิน</label>
+              <SelectDropdown
+                ariaLabel="สิทธิการถือครองที่ดิน"
+                value={ownership}
+                onChange={(val) => handleOwnershipChange(val as LandOwnership)}
+                options={OWNERSHIP_OPTIONS}
+              />
+            </div>
+          </div>
+
+          {ownership === "rented" && (
+            <div>
+              <label className="mb-1 block text-sm font-semibold">ค่าเช่าที่ดินต่อปี (บาท)</label>
+              <input
+                type="number"
+                min={0}
+                value={annualRentBaht}
+                onChange={(e) => setAnnualRentBaht(e.target.value)}
+                className="input-sunlit"
+                placeholder="เช่น 10000"
+              />
+            </div>
+          )}
+
+          {isSharedOwnership && (
+            <div className="rounded-xl border border-[var(--border-hairline)] bg-[var(--bg-raised)]/55 p-3.5">
+              <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 sm:items-end">
+                <div>
+                  <label className="mb-1 block text-sm font-semibold">
+                    {ownership === "shared_worker"
+                      ? "ส่วนแบ่งให้ลูกจ้าง (%)"
+                      : "ส่วนแบ่งให้เจ้าของที่ (%)"}
+                  </label>
+                  <input
+                    type="number"
+                    min={0}
+                    max={100}
+                    step="0.5"
+                    value={sharePercent}
+                    onChange={(e) => setSharePercent(e.target.value)}
+                    className="input-sunlit font-mono-num"
+                    placeholder={ownership === "shared_worker" ? "เช่น 40" : "เช่น 30"}
+                  />
+                </div>
+                <div className="rounded-[10px] border border-[var(--border-hairline)] bg-[var(--bg-card)] px-3 py-2.5 text-xs">
+                  <div className="font-mono-num font-semibold text-[var(--accent)]">
+                    {ownership === "shared_worker" ? "ลูกจ้างได้" : "เจ้าของที่ได้"} {clampedSharePct}% · ฟาร์มรับ {farmerKeepPct}%
+                  </div>
+                  <div className="mt-0.5 text-[var(--text-secondary)]">
+                    ระบบจะหักสัดส่วนนี้อัตโนมัติเมื่อบันทึกรายรับและคำนวณจุดคุ้มทุน
+                  </div>
+                </div>
+              </div>
+            </div>
+          )}
+
+          <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+            <div>
+              <label className="mb-1 block text-sm font-semibold">ลักษณะดิน (ไม่บังคับ)</label>
+              <input
+                type="text"
+                value={soilType}
+                onChange={(e) => setSoilType(e.target.value)}
+                placeholder="เช่น ดินร่วนปนทราย, ดินเหนียว"
+                className="input-sunlit"
+              />
+            </div>
+            <div>
+              <label className="mb-1 block text-sm font-semibold">แหล่งน้ำ (ไม่บังคับ)</label>
+              <input
+                type="text"
+                value={waterSource}
+                onChange={(e) => setWaterSource(e.target.value)}
+                placeholder="เช่น คลองชลประทาน, บ่อบาดาล"
+                className="input-sunlit"
+              />
+            </div>
+          </div>
+
           <div>
-            <label className="mb-1 block text-sm font-semibold">ประเภทแปลงเกษตร</label>
-            <select
-              value={enterpriseType}
-              onChange={(e) => setEnterpriseType(e.target.value as EnterpriseType)}
-              className="input-sunlit"
+            <label className="mb-1 block text-sm font-semibold">หมายเหตุ</label>
+            <textarea
+              rows={2}
+              value={notes}
+              onChange={(e) => setNotes(e.target.value)}
+              className="input-sunlit min-h-[76px] py-2"
+            />
+          </div>
+
+          <label className="flex items-center gap-2 text-sm font-semibold">
+            <input
+              type="checkbox"
+              checked={isActive}
+              onChange={(e) => setIsActive(e.target.checked)}
+              className="h-5 w-5 accent-[var(--accent)]"
+            />
+            <span>แปลงยังใช้งานอยู่ (ร่วมปันส่วนค่าใช้จ่ายส่วนกลาง)</span>
+          </label>
+
+          <div className="flex justify-end gap-2 pt-2">
+            <button
+              type="button"
+              onClick={onClose}
+              className="btn-field border border-[var(--border-hairline)] bg-[var(--bg-card)]"
             >
-              <option value="annual_crop">นาข้าว / พืชไร่ / ผักตามรอบ</option>
-              <option value="perennial">ไม้ผล / ยางพารา / ปาล์ม (ไม้ยืนต้น)</option>
-              <option value="mixed">เกษตรผสมผสาน</option>
-              <option value="livestock">ปศุสัตว์ (โครงสร้างรองรับ)</option>
-              <option value="aquaculture">ประมง (โครงสร้างรองรับ)</option>
-            </select>
-          </div>
-          <div>
-            <label className="mb-1 block text-sm font-semibold">สิทธิการถือครองที่ดิน</label>
-            <select
-              value={ownership}
-              onChange={(e) => setOwnership(e.target.value as LandOwnership)}
-              className="input-sunlit"
+              ยกเลิก
+            </button>
+            <button
+              type="submit"
+              className="btn-field bg-[var(--accent)] px-6 text-[var(--accent-fg)] hover:bg-[var(--accent-hover)]"
             >
-              <option value="owned">ที่ดินของตนเอง</option>
-              <option value="rented">เช่าที่ดินทำกิน</option>
-              <option value="shared_profit">ทำแบ่งผลผลิตกับเจ้าของที่</option>
-            </select>
+              {editingPlot ? "บันทึกการแก้ไข" : "เพิ่มแปลงใหม่"}
+            </button>
           </div>
-        </div>
-
-        {ownership === "rented" && (
-          <div>
-            <label className="mb-1 block text-sm font-semibold">ค่าเช่าที่ดินต่อปี (บาท)</label>
-            <input
-              type="number"
-              min={0}
-              value={annualRentBaht}
-              onChange={(e) => setAnnualRentBaht(e.target.value)}
-              className="input-sunlit"
-              placeholder="เช่น 10000"
-            />
-          </div>
-        )}
-
-        <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-          <div>
-            <label className="mb-1 block text-sm font-semibold">ลักษณะดิน (ไม่บังคับ)</label>
-            <input
-              type="text"
-              value={soilType}
-              onChange={(e) => setSoilType(e.target.value)}
-              placeholder="เช่น ดินร่วนปนทราย, ดินเหนียว"
-              className="input-sunlit"
-            />
-          </div>
-          <div>
-            <label className="mb-1 block text-sm font-semibold">แหล่งน้ำ (ไม่บังคับ)</label>
-            <input
-              type="text"
-              value={waterSource}
-              onChange={(e) => setWaterSource(e.target.value)}
-              placeholder="เช่น คลองชลประทาน, บ่อบาดาล"
-              className="input-sunlit"
-            />
-          </div>
-        </div>
-
-        <div>
-          <label className="mb-1 block text-sm font-semibold">หมายเหตุ</label>
-          <textarea
-            rows={2}
-            value={notes}
-            onChange={(e) => setNotes(e.target.value)}
-            className="input-sunlit min-h-[76px] py-2"
-          />
-        </div>
-
-        <label className="flex items-center gap-2 text-sm font-semibold">
-          <input
-            type="checkbox"
-            checked={isActive}
-            onChange={(e) => setIsActive(e.target.checked)}
-            className="h-5 w-5 accent-[var(--accent)]"
-          />
-          <span>แปลงยังใช้งานอยู่ (ร่วมปันส่วนค่าใช้จ่ายส่วนกลาง)</span>
-        </label>
-
-        <div className="flex justify-end gap-2 pt-2">
-          <button
-            type="button"
-            onClick={onClose}
-            className="btn-field border border-[var(--border-hairline)] bg-[var(--bg-card)]"
-          >
-            ยกเลิก
-          </button>
-          <button type="submit" className="btn-field bg-[var(--accent)] px-6 text-[var(--accent-fg)] hover:bg-[var(--accent-hover)]">
-            {editingPlot ? "บันทึกการแก้ไข" : "เพิ่มแปลงใหม่"}
-          </button>
-        </div>
         </form>
       </Modal>
 

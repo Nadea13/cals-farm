@@ -9,6 +9,7 @@ import { db } from "@/db/schema";
 import type { Cycle } from "@/db/types";
 import { formatThaiArea } from "@/domain/area";
 import { calculateCycleMetrics, calculateOverheadAllocation } from "@/domain/costing";
+import { getShareRecipientLabel } from "@/domain/harvestMath";
 import { formatBaht } from "@/domain/money";
 import { formatThaiDate } from "@/domain/thaiDate";
 import { LineSummaryCardModal, type LineCardData } from "@/components/share/LineSummaryCardModal";
@@ -197,7 +198,8 @@ export default function PlotDetailPage() {
                       )}
                       {cycle.profitShareRule?.enabled && (
                         <span className="rounded-full bg-[var(--bg-raised)] px-2.5 py-0.5 text-xs font-bold text-[var(--text-secondary)]">
-                          แบ่งเจ้าของที่ {cycle.profitShareRule.landownerPercent}%
+                          แบ่ง{getShareRecipientLabel(cycle.profitShareRule.shareWith)}{" "}
+                          {cycle.profitShareRule.landownerPercent}%
                         </span>
                       )}
                     </div>
@@ -266,11 +268,18 @@ export default function PlotDetailPage() {
                 <div className="mt-3 flex flex-wrap items-center justify-between gap-2 rounded-xl bg-[var(--bg-raised)] px-4 py-2.5 text-sm">
                   <span>
                     รายรับจริงสะสม:{" "}
-                    <strong className="text-[var(--accent)]">{formatBaht(m.actualRevenue)} บาท</strong>
+                    <strong className="font-mono-num text-[var(--accent)]">{formatBaht(m.actualRevenue)} บาท</strong>
                   </span>
+                  {m.expectedShareDeduction > 0 && (
+                    <span className="text-xs text-[var(--semantic-warning)]">
+                      เป้าสุทธิหลังหักส่วนแบ่ง:{" "}
+                      <strong className="font-mono-num">{formatBaht(m.expectedRevenue)} บาท</strong>{" "}
+                      (-{formatBaht(m.expectedShareDeduction)} บ.)
+                    </span>
+                  )}
                   <span>
                     กำไร/ขาดทุนจริง:{" "}
-                    <strong className={m.netProfit >= 0 ? "text-[var(--accent)]" : "text-[var(--semantic-negative)]"}>
+                    <strong className={`font-mono-num ${m.netProfit >= 0 ? "text-[var(--accent)]" : "text-[var(--semantic-negative)]"}`}>
                       {m.netProfit >= 0 ? "+" : ""}
                       {formatBaht(m.netProfit)} บาท
                     </strong>
@@ -287,6 +296,7 @@ export default function PlotDetailPage() {
         open={cycleModalOpen}
         onClose={() => setCycleModalOpen(false)}
         plotId={plot.id}
+        plot={plot}
         editingCycle={editingCycle}
         calendarMode={profile?.calendarMode ?? "BE"}
       />

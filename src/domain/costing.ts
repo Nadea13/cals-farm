@@ -9,6 +9,7 @@ import type {
   Transaction,
 } from "@/db/types";
 import { sqWahToRaiDecimal } from "./area";
+import { resolveEffectiveProfitShareRule } from "./harvestMath";
 import { distributeProportional, roundBaht } from "./money";
 
 export interface LedgerFlags {
@@ -89,6 +90,8 @@ export interface CycleMetrics {
   costPerRai: number | null;
   actualRevenue: number;
   netProfit: number;
+  grossExpectedRevenue: number;
+  expectedShareDeduction: number;
   expectedRevenue: number;
   projectedNetProfit: number;
   breakevenPricePerKg: number | null;
@@ -117,16 +120,33 @@ export function calculateCycleMetrics(
   const costPerRai = areaRai > 0 ? roundBaht(totalCost / areaRai) : null;
   const netProfit = roundBaht(actualRevenue - totalCost);
 
-  const expectedRevenue = roundBaht(
+  const grossExpectedRevenue = roundBaht(
     Math.max(0, cycle.targetYieldKg) * Math.max(0, cycle.targetPricePerKg)
   );
+  const effectiveShare = resolveEffectiveProfitShareRule(cycle.profitShareRule, plot);
+  let expectedShareDeduction = 0;
+  let farmerGrossRatio = 1;
+  if (effectiveShare?.enabled && effectiveShare.landownerPercent > 0) {
+    const pct = Math.min(100, Math.max(0, effectiveShare.landownerPercent)) / 100;
+    if (effectiveShare.shareBasis === "net_after_direct_cost") {
+      expectedShareDeduction = roundBaht(Math.max(0, grossExpectedRevenue - directCost) * pct);
+    } else {
+      expectedShareDeduction = roundBaht(grossExpectedRevenue * pct);
+      farmerGrossRatio = Math.max(0, 1 - pct);
+    }
+  }
+  const expectedRevenue = roundBaht(Math.max(0, grossExpectedRevenue - expectedShareDeduction));
   const projectedNetProfit = roundBaht((actualRevenue > 0 ? actualRevenue : expectedRevenue) - totalCost);
 
   const breakevenPricePerKg =
-    cycle.targetYieldKg > 0 ? roundBaht(totalCost / cycle.targetYieldKg) : null;
+    cycle.targetYieldKg > 0 && farmerGrossRatio > 0
+      ? roundBaht(totalCost / (cycle.targetYieldKg * farmerGrossRatio))
+      : null;
 
   const breakevenYieldKg =
-    cycle.targetPricePerKg > 0 ? roundBaht(totalCost / cycle.targetPricePerKg) : null;
+    cycle.targetPricePerKg > 0 && farmerGrossRatio > 0
+      ? roundBaht(totalCost / (cycle.targetPricePerKg * farmerGrossRatio))
+      : null;
 
   const breakevenYieldPerRai =
     breakevenYieldKg !== null && areaRai > 0 ? roundBaht(breakevenYieldKg / areaRai) : null;
@@ -141,6 +161,8 @@ export function calculateCycleMetrics(
     costPerRai,
     actualRevenue,
     netProfit,
+    grossExpectedRevenue,
+    expectedShareDeduction,
     expectedRevenue,
     projectedNetProfit,
     breakevenPricePerKg,

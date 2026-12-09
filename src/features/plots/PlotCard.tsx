@@ -25,7 +25,8 @@ const ENTERPRISE_LABEL: Record<Plot["enterpriseType"], string> = {
 const OWNERSHIP_LABEL: Record<Plot["ownership"], string> = {
   owned: "ที่ดินตนเอง",
   rented: "เช่าที่ดิน",
-  shared_profit: "แบ่งผลผลิต",
+  shared_profit: "แบ่งผลผลิตเจ้าของที่",
+  shared_worker: "แบ่งผลผลิตลูกจ้าง",
 };
 
 export function PlotCard({ plot, cycles, totalCost, totalRevenue, onEdit }: PlotCardProps) {
@@ -64,6 +65,10 @@ export function PlotCard({ plot, cycles, totalCost, totalRevenue, onEdit }: Plot
           </span>
           <span className="inline-flex items-center rounded-full bg-[var(--semantic-warning-soft)] px-2.5 py-1 text-xs font-medium text-[var(--semantic-warning)]">
             {OWNERSHIP_LABEL[plot.ownership]}
+            {(plot.ownership === "shared_profit" || plot.ownership === "shared_worker") &&
+            (plot.sharePercent ?? 0) > 0
+              ? ` ${plot.sharePercent}%`
+              : ""}
           </span>
           {!plot.isActive && (
             <span className="inline-flex items-center rounded-full bg-[var(--bg-raised)] px-2.5 py-1 text-xs font-medium text-[var(--text-secondary)]">

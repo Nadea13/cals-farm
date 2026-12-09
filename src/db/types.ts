@@ -28,7 +28,7 @@ export interface FarmProfile extends BaseEntity {
 }
 
 export type EnterpriseType = "annual_crop" | "perennial" | "mixed" | "livestock" | "aquaculture";
-export type LandOwnership = "owned" | "rented" | "shared_profit";
+export type LandOwnership = "owned" | "rented" | "shared_profit" | "shared_worker";
 
 export interface Plot extends BaseEntity {
   name: string;
@@ -37,6 +37,7 @@ export interface Plot extends BaseEntity {
   boundaryPoints?: GeoPoint[];
   ownership: LandOwnership;
   annualRentBaht?: number;
+  sharePercent?: number;
   soilType?: string;
   waterSource?: string;
   notes?: string;
@@ -52,6 +53,7 @@ export interface ProfitShareRule {
   landownerPercent: number;
   farmerPercent: number;
   shareBasis: "gross_revenue" | "net_after_direct_cost";
+  shareWith?: "landowner" | "worker";
   partnerName?: string;
 }
 
@@ -222,6 +224,7 @@ export interface HarvestSale extends BaseEntity {
   brokerFee: number;
   otherDeduction: number;
   landownerShareAmount: number;
+  shareRecipient?: "landowner" | "worker";
   netFarmerRevenue: number;
   paymentReceived: "cash" | "transfer" | "pending";
   transactionId?: string | null;

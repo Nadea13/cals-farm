@@ -1,5 +1,37 @@
-import type { ProfitShareRule, WeightUnit } from "@/db/types";
+import type { Plot, ProfitShareRule, WeightUnit } from "@/db/types";
 import { roundBaht } from "./money";
+
+export function getShareRecipientLabel(shareWith?: "landowner" | "worker"): string {
+  return shareWith === "worker" ? "ลูกจ้าง" : "เจ้าของที่";
+}
+
+export function resolveEffectiveProfitShareRule(
+  cycleRule?: ProfitShareRule,
+  plot?: Pick<Plot, "ownership" | "sharePercent">
+): ProfitShareRule | undefined {
+  if (cycleRule?.enabled) {
+    return {
+      ...cycleRule,
+      shareWith:
+        cycleRule.shareWith ?? (plot?.ownership === "shared_worker" ? "worker" : "landowner"),
+    };
+  }
+  if (
+    plot &&
+    (plot.ownership === "shared_profit" || plot.ownership === "shared_worker") &&
+    (plot.sharePercent ?? 0) > 0
+  ) {
+    const pct = Math.min(100, Math.max(0, plot.sharePercent ?? 0));
+    return {
+      enabled: true,
+      landownerPercent: pct,
+      farmerPercent: roundBaht(100 - pct),
+      shareBasis: "gross_revenue",
+      shareWith: plot.ownership === "shared_worker" ? "worker" : "landowner",
+    };
+  }
+  return undefined;
+}
 
 export function convertWeightToKg(weight: number, unit: WeightUnit, kgPerKwian = 1000): number {
   const safe = Math.max(0, weight);

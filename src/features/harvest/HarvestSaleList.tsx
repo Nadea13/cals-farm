@@ -4,6 +4,7 @@ import { Plus, Share2, Trash2 } from "lucide-react";
 import { softDeleteMeta } from "@/db/repositories/meta";
 import { db } from "@/db/schema";
 import type { Cycle, HarvestSale, Plot } from "@/db/types";
+import { getShareRecipientLabel } from "@/domain/harvestMath";
 import { formatBaht } from "@/domain/money";
 import { formatThaiDate } from "@/domain/thaiDate";
 import type { LineCardData } from "@/components/share/LineSummaryCardModal";
@@ -45,6 +46,7 @@ export function HarvestSaleList({
   const buildCard = (sale: HarvestSale) => {
     const plotName = plotMap.get(sale.plotId) ?? "-";
     const cycleName = cycleMap.get(sale.cycleId) ?? "-";
+    const shareLabel = `ส่วนแบ่ง${getShareRecipientLabel(sale.shareRecipient)}`;
     const lines = [
       `🌾 ใบสรุปขายผลผลิต: ${cycleName}`,
       `📍 แปลง: ${plotName} | ผู้ซื้อ: ${sale.buyerName}`,
@@ -52,7 +54,7 @@ export function HarvestSaleList({
       `⚖️ น้ำหนักสุทธิ: ${sale.netWeightKg.toLocaleString("th-TH")} กก. x ${formatBaht(sale.pricePerKg, true)} บ.`,
       `💰 ยอดรวม: ${formatBaht(sale.grossRevenue)} บ.`,
       `📉 ค่าขนส่ง/นายหน้า/อื่นๆ: -${formatBaht(sale.transportCost + sale.brokerFee + sale.otherDeduction)} บ.`,
-      sale.landownerShareAmount > 0 ? `🤝 ส่วนแบ่งเจ้าของที่: -${formatBaht(sale.landownerShareAmount)} บ.` : "",
+      sale.landownerShareAmount > 0 ? `🤝 ${shareLabel}: -${formatBaht(sale.landownerShareAmount)} บ.` : "",
       `✅ รับสุทธิเข้าฟาร์ม: ${formatBaht(sale.netFarmerRevenue)} บาท`,
     ].filter(Boolean);
 
@@ -72,7 +74,7 @@ export function HarvestSaleList({
         ...(sale.landownerShareAmount > 0
           ? [
               {
-                label: "ส่วนแบ่งเจ้าของที่",
+                label: shareLabel,
                 value: `-${formatBaht(sale.landownerShareAmount)} บาท`,
                 highlight: "amber" as const,
               },
@@ -102,6 +104,11 @@ export function HarvestSaleList({
                 <span className="rounded-full bg-[var(--bg-raised)] px-2.5 py-0.5 text-xs font-medium text-[var(--text-secondary)]">
                   {sale.paymentReceived === "pending" ? "ค้างรับเงิน" : sale.paymentReceived === "cash" ? "เงินสด" : "โอนแล้ว"}
                 </span>
+                {sale.landownerShareAmount > 0 && (
+                  <span className="font-mono-num rounded-full bg-[var(--semantic-warning-soft)] px-2.5 py-0.5 text-xs font-medium text-[var(--semantic-warning)]">
+                    หักส่วนแบ่ง{getShareRecipientLabel(sale.shareRecipient)} -{formatBaht(sale.landownerShareAmount)} บ.
+                  </span>
+                )}
               </div>
               <h3 className="text-base font-semibold text-[var(--text-primary)]">{sale.buyerName}</h3>
               <p className="text-xs text-[var(--text-secondary)]">

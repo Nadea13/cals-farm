@@ -221,6 +221,7 @@ export async function seedDemoFarm(db: CalsFarmDB): Promise<void> {
       areaSqWah: 2600, // 6 ไร่ 2 งาน
       boundaryPoints: DEMO_PLOT_BOUNDARIES["plot-cassava"],
       ownership: "shared_profit",
+      sharePercent: 30,
       soilType: "ดินร่วนทราย",
       waterSource: "น้ำฝน",
       notes: "แบ่งผลผลิตกับเจ้าของที่ดิน 70/30",

@@ -194,4 +194,56 @@ describe("Costing, double-counting invariants & breakeven engine", () => {
     expect(summary.cashOutflow).toBe(0);
     expect(summary.totalOpenDebt).toBe(10000);
   });
+
+  it("deducts plot/cycle profit-share % from expected revenue and adjusts breakeven price", () => {
+    const plot: Plot = {
+      ...baseMeta,
+      id: "p-worker",
+      name: "สวนยางแบ่งลูกจ้าง",
+      enterpriseType: "perennial",
+      areaSqWah: 4000,
+      ownership: "shared_worker",
+      sharePercent: 40,
+      isActive: true,
+    };
+    const cycle: Cycle = {
+      ...baseMeta,
+      id: "c-worker",
+      plotId: "p-worker",
+      name: "กรีดยาง 69",
+      cropCategory: "rubber_palm",
+      cropName: "ยางพารา",
+      cycleKind: "perennial_season",
+      isEstablishmentPhase: false,
+      startDate: "2026-01-01",
+      targetYieldKg: 1000,
+      targetPricePerKg: 30, // gross 30,000 -> 40% share = 12,000 -> net expected = 18,000
+      status: "active",
+    };
+    const txs: Transaction[] = [
+      {
+        ...baseMeta,
+        id: "t-w1",
+        date: "2026-02-01",
+        type: "expense",
+        ledgerScope: "plot_direct",
+        category: "fertilizer",
+        title: "ปุ๋ยสวนยาง",
+        amount: 9000,
+        plotId: "p-worker",
+        cycleId: "c-worker",
+        paymentMethod: "cash",
+        affectsCashflow: true,
+        affectsPlotCost: true,
+        attachmentIds: [],
+      },
+    ];
+
+    const m = calculateCycleMetrics(cycle, plot, txs, 0);
+    expect(m.grossExpectedRevenue).toBe(30000);
+    expect(m.expectedShareDeduction).toBe(12000);
+    expect(m.expectedRevenue).toBe(18000);
+    expect(m.projectedNetProfit).toBe(9000); // 18,000 - 9,000
+    expect(m.breakevenPricePerKg).toBe(15); // 9,000 / (1000 * 0.6) = 15 บ./กก.
+  });
 });
