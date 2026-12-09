@@ -3,6 +3,7 @@
 import { Info, RotateCcw } from "lucide-react";
 import Link from "next/link";
 import { useEffect, useState } from "react";
+import { SelectDropdown } from "@/components/ui/SelectDropdown";
 import { isNotDeleted, useSafeLiveQuery } from "@/db/repositories/baseRepo";
 import { db } from "@/db/schema";
 import { calculateCycleMetrics, calculateOverheadAllocation } from "@/domain/costing";
@@ -125,18 +126,15 @@ export function WhatIfSimulatorPanel() {
         <div className="grid grid-cols-1 gap-3 sm:grid-cols-4 sm:gap-4">
           <div>
             <label className="field-label">ดึงข้อมูลจากรอบปลูก</label>
-            <select
+            <SelectDropdown
+              ariaLabel="ดึงข้อมูลจากรอบปลูก"
               value={selectedCycleId}
-              onChange={(e) => setSelectedCycleId(e.target.value)}
-              className="input-sunlit"
-            >
-              <option value="custom">กรอกตัวเลขจำลองเอง</option>
-              {(cycles ?? []).map((c) => (
-                <option key={c.id} value={c.id}>
-                  {c.name}
-                </option>
-              ))}
-            </select>
+              onChange={setSelectedCycleId}
+              options={[
+                { value: "custom", label: "กรอกตัวเลขจำลองเอง" },
+                ...(cycles ?? []).map((c) => ({ value: c.id, label: c.name })),
+              ]}
+            />
           </div>
           <div>
             <label className="field-label">ต้นทุนฐาน (บาท)</label>

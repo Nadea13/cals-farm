@@ -14,6 +14,7 @@ import {
   X,
 } from "lucide-react";
 import { useCallback, useEffect, useRef, useState } from "react";
+import { SelectDropdown } from "@/components/ui/SelectDropdown";
 import { useSafeLiveQuery } from "@/db/repositories/baseRepo";
 import { db } from "@/db/schema";
 import { THAI_PROVINCE_COORDS } from "@/domain/thaiCropBenchmarks";
@@ -298,27 +299,32 @@ export function WeatherAdvisoryCard() {
         </div>
 
         <div className="flex flex-wrap items-center gap-2">
-          <select
-            aria-label="เลือกจังหวัดสำหรับพยากรณ์อากาศ"
+          <SelectDropdown
+            ariaLabel="เลือกจังหวัดสำหรับพยากรณ์อากาศ"
+            size="sm"
+            align="right"
+            menuMinWidth={196}
             value={selectValue}
-            onChange={(e) => {
-              if (e.target.value !== "__gps__") {
-                handleProvinceChange(e.target.value);
+            onChange={(nextVal) => {
+              if (nextVal !== "__gps__") {
+                handleProvinceChange(nextVal);
               }
             }}
-            className="input-sunlit !min-h-[36px] h-9 !w-auto !py-1 text-xs"
-          >
-            {location.isGps && (
-              <option value="__gps__">
-                พิกัด GPS ({location.lat.toFixed(2)}, {location.lng.toFixed(2)})
-              </option>
-            )}
-            {THAI_PROVINCE_COORDS.map((p) => (
-              <option key={p.province} value={p.province}>
-                {p.province}
-              </option>
-            ))}
-          </select>
+            options={[
+              ...(location.isGps
+                ? [
+                    {
+                      value: "__gps__",
+                      label: `พิกัด GPS (${location.lat.toFixed(2)}, ${location.lng.toFixed(2)})`,
+                    },
+                  ]
+                : []),
+              ...THAI_PROVINCE_COORDS.map((p) => ({
+                value: p.province,
+                label: p.province,
+              })),
+            ]}
+          />
 
           <button
             type="button"

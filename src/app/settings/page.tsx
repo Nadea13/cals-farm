@@ -19,6 +19,7 @@ import {
 import Link from "next/link";
 import { useEffect, useState } from "react";
 import { Modal } from "@/components/ui/Modal";
+import { SelectDropdown } from "@/components/ui/SelectDropdown";
 import { applyThemeMode } from "@/components/ui/ThemeToggle";
 import { exportFullBackupJson, importFullBackupJson } from "@/db/backup";
 import { isNotDeleted, touchMeta, useSafeLiveQuery } from "@/db/repositories/baseRepo";
@@ -360,20 +361,19 @@ export default function SettingsPage() {
           </div>
           <div>
             <label className="mb-1 block text-xs font-medium text-[var(--text-secondary)]">จังหวัด (พยากรณ์อากาศ)</label>
-            <select
+            <SelectDropdown
+              ariaLabel="จังหวัด (พยากรณ์อากาศ)"
               value={province}
-              onChange={(e) => {
-                setProvince(e.target.value);
+              onChange={(nextVal) => {
+                setProvince(nextVal);
                 markFieldEdited("province");
               }}
-              className={`input-sunlit ${dirtySet.has("province") ? "!border-[var(--accent)]" : ""}`}
-            >
-              {THAI_PROVINCE_COORDS.map((p) => (
-                <option key={p.province} value={p.province}>
-                  {p.province}
-                </option>
-              ))}
-            </select>
+              options={THAI_PROVINCE_COORDS.map((p) => ({
+                value: p.province,
+                label: p.province,
+              }))}
+              className={dirtySet.has("province") ? "!border-[var(--accent)]" : ""}
+            />
             {renderInlineSaveBar("province")}
           </div>
         </div>
@@ -383,33 +383,37 @@ export default function SettingsPage() {
             <label className="mb-1 block text-xs font-medium text-[var(--text-secondary)]">
               วิธีปันส่วนค่าใช้จ่ายส่วนกลางเข้าแปลง
             </label>
-            <select
+            <SelectDropdown
+              ariaLabel="วิธีปันส่วนค่าใช้จ่ายส่วนกลางเข้าแปลง"
               value={overheadMethod}
-              onChange={(e) => {
-                setOverheadMethod(e.target.value as OverheadAllocationMethod);
+              onChange={(nextVal) => {
+                setOverheadMethod(nextVal as OverheadAllocationMethod);
                 markFieldEdited("overheadMethod");
               }}
-              className={`input-sunlit ${dirtySet.has("overheadMethod") ? "!border-[var(--accent)]" : ""}`}
-            >
-              <option value="area">ปันส่วนตามสัดส่วนพื้นที่ (ไร่-งาน-ตร.ว.)</option>
-              <option value="equal">หารเท่ากันทุกแปลงที่ใช้งาน</option>
-              <option value="none">ไม่ปันส่วน (ดูแยกเป็นรายจ่ายฟาร์มรวม)</option>
-            </select>
+              options={[
+                { value: "area", label: "ปันส่วนตามสัดส่วนพื้นที่ (ไร่-งาน-ตร.ว.)" },
+                { value: "equal", label: "หารเท่ากันทุกแปลงที่ใช้งาน" },
+                { value: "none", label: "ไม่ปันส่วน (ดูแยกเป็นรายจ่ายฟาร์มรวม)" },
+              ]}
+              className={dirtySet.has("overheadMethod") ? "!border-[var(--accent)]" : ""}
+            />
             {renderInlineSaveBar("overheadMethod")}
           </div>
           <div>
             <label className="mb-1 block text-xs font-medium text-[var(--text-secondary)]">รูปแบบปีที่แสดงผล</label>
-            <select
+            <SelectDropdown
+              ariaLabel="รูปแบบปีที่แสดงผล"
               value={calendarMode}
-              onChange={(e) => {
-                setCalendarMode(e.target.value as "BE" | "CE");
+              onChange={(nextVal) => {
+                setCalendarMode(nextVal as "BE" | "CE");
                 markFieldEdited("calendarMode");
               }}
-              className={`input-sunlit ${dirtySet.has("calendarMode") ? "!border-[var(--accent)]" : ""}`}
-            >
-              <option value="BE">ปีพุทธศักราช (พ.ศ. 2569)</option>
-              <option value="CE">ปีคริสต์ศักราช (ค.ศ. 2026)</option>
-            </select>
+              options={[
+                { value: "BE", label: "ปีพุทธศักราช (พ.ศ. 2569)" },
+                { value: "CE", label: "ปีคริสต์ศักราช (ค.ศ. 2026)" },
+              ]}
+              className={dirtySet.has("calendarMode") ? "!border-[var(--accent)]" : ""}
+            />
             {renderInlineSaveBar("calendarMode")}
           </div>
         </div>
