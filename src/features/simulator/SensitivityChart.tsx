@@ -25,7 +25,7 @@ export function SensitivityChart({ series }: { series: SensitivityPoint[] }) {
     <div className="surface-card p-4 sm:p-6">
       <div className="mb-4">
         <h3 className="text-base font-semibold text-[var(--text-primary)]">
-          กราฟความอ่อนไหวต่อราคาขาย (Safety Margin)
+          กราฟความอ่อนไหวต่อราคาขาย
         </h3>
         <p className="mt-0.5 text-xs text-[var(--text-secondary)]">
           แสดงกำไรและขาดทุนเมื่อราคาขายเปลี่ยนแปลงตั้งแต่ -40% ถึง +40% (เส้นประคือจุดคุ้มทุน 0 บาท)

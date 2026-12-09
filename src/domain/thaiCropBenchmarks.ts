@@ -119,7 +119,7 @@ export const THAI_PROVINCE_COORDS: ThaiProvinceCoord[] = [
 export const EXTERNAL_PRICE_LINKS = [
   {
     name: "เช็กราคาตลาดไท (TalaadThai)",
-    url: "https://talaadthai.com/prices",
+    url: "https://talaadthai.com/products",
     description: "ราคาอ้างอิงผลไม้ ผัก และสินค้าเกษตรรายวัน",
   },
   {

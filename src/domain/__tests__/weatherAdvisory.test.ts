@@ -1,5 +1,10 @@
 import { describe, expect, it } from "vitest";
-import { evaluateHarvestDayAdvisory, evaluateSprayAdvisory } from "../weatherAdvisory";
+import {
+  evaluateHarvestDayAdvisory,
+  evaluateHourlySpraySlot,
+  evaluateSprayAdvisory,
+  parseBangkokIsoMs,
+} from "../weatherAdvisory";
 
 describe("Thai weather spraying & harvesting advisory", () => {
   it("advises avoiding spray when rain risk is high", () => {
@@ -32,5 +37,53 @@ describe("Thai weather spraying & harvesting advisory", () => {
       windSpeedMaxKmh: 9,
     });
     expect(harvest.level).toBe("good");
+  });
+
+  it("parses Open-Meteo Bangkok timestamps with +07:00 offset explicitly", () => {
+    expect(parseBangkokIsoMs("2026-12-09T10:00")).toBe(
+      parseBangkokIsoMs("2026-12-09T10:00+07:00")
+    );
+    expect(parseBangkokIsoMs("2026-12-09T10:00")).toBe(
+      parseBangkokIsoMs("2026-12-09T03:00:00Z")
+    );
+  });
+
+  it("evaluates individual hourly spray slots cleanly", () => {
+    expect(
+      evaluateHourlySpraySlot({
+        time: "2026-12-09T12:00",
+        precipitationProb: 65,
+        precipitationMm: 0.4,
+        windSpeedKmh: 8,
+        temperatureC: 30,
+      })
+    ).toBe("avoid");
+    expect(
+      evaluateHourlySpraySlot({
+        time: "2026-12-09T13:00",
+        precipitationProb: 20,
+        precipitationMm: 1.8,
+        windSpeedKmh: 6,
+        temperatureC: 29,
+      })
+    ).toBe("avoid");
+    expect(
+      evaluateHourlySpraySlot({
+        time: "2026-12-09T14:00",
+        precipitationProb: 10,
+        precipitationMm: 0,
+        windSpeedKmh: 18,
+        temperatureC: 31,
+      })
+    ).toBe("caution");
+    expect(
+      evaluateHourlySpraySlot({
+        time: "2026-12-09T15:00",
+        precipitationProb: 15,
+        precipitationMm: 0,
+        windSpeedKmh: 7,
+        temperatureC: 30,
+      })
+    ).toBe("good");
   });
 });

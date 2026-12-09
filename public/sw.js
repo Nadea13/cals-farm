@@ -1,4 +1,4 @@
-const CACHE_NAME = "cals-farm-pwa-v30";
+const CACHE_NAME = "cals-farm-pwa-v31";
 const APP_SHELL_ROUTES = [
   "/",
   "/plots",
@@ -42,6 +42,7 @@ self.addEventListener("fetch", (event) => {
   if (request.method !== "GET") return;
   const url = new URL(request.url);
   if (url.origin !== self.location.origin) return;
+  if (url.pathname.startsWith("/api/")) return;
 
   // Navigation requests: Network-first with cache fallback for offline use
   if (request.mode === "navigate") {

@@ -1,11 +1,27 @@
 export type AdvisoryLevel = "good" | "caution" | "avoid";
 
+export interface CurrentWeatherSample {
+  time: string;
+  temperatureC: number;
+  humidityPercent: number;
+  windSpeedKmh: number;
+  precipitationMm: number;
+  weatherCode: number;
+}
+
 export interface HourlyWeatherSample {
   time: string;
   precipitationProb: number; // %
   precipitationMm: number;   // mm
   windSpeedKmh: number;      // km/h
   temperatureC: number;
+}
+
+export function parseBangkokIsoMs(timeStr: string): number {
+  if (/(?:Z|[+-]\d{2}:\d{2})$/.test(timeStr)) {
+    return new Date(timeStr).getTime();
+  }
+  return new Date(`${timeStr}+07:00`).getTime();
 }
 
 export interface DailyWeatherSample {
@@ -22,6 +38,16 @@ export interface SprayAdvisoryResult {
   level: AdvisoryLevel;
   headline: string;
   reason: string;
+}
+
+export function evaluateHourlySpraySlot(hour: HourlyWeatherSample): AdvisoryLevel {
+  if (hour.precipitationMm >= 1.5 || hour.precipitationProb >= 60) {
+    return "avoid";
+  }
+  if (hour.windSpeedKmh > 15) {
+    return "caution";
+  }
+  return "good";
 }
 
 export function evaluateSprayAdvisory(next6Hours: HourlyWeatherSample[]): SprayAdvisoryResult {

@@ -287,6 +287,7 @@ export interface WeatherCache {
   latitude: number;
   longitude: number;
   fetchedAt: string;
+  currentJson?: string;
   dailyJson: string;
   hourlyJson: string;
 }
