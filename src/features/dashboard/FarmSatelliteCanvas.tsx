@@ -73,6 +73,21 @@ export function FarmSatelliteCanvas({
 
   const [baseLayer, setBaseLayer] = useState<BaseLayerKind>("satellite");
   const [mapReady, setMapReady] = useState(false);
+  const [isDarkTheme, setIsDarkTheme] = useState(true);
+
+  useEffect(() => {
+    if (typeof document === "undefined") return;
+    const syncTheme = () => {
+      setIsDarkTheme(document.documentElement.dataset.theme === "dark");
+    };
+    syncTheme();
+    const observer = new MutationObserver(syncTheme);
+    observer.observe(document.documentElement, {
+      attributes: true,
+      attributeFilter: ["data-theme"],
+    });
+    return () => observer.disconnect();
+  }, []);
 
   const boundedPlots = useMemo(
     () => plots.filter((p) => p.isActive && (p.boundaryPoints?.length ?? 0) >= 3),
@@ -203,6 +218,8 @@ export function FarmSatelliteCanvas({
 
     group.clearLayers();
 
+    const strokeColor = !isDarkTheme && baseLayer === "street" ? "#4d7a22" : "#d4f379";
+
     boundedPlots.forEach((plot) => {
       const pts = plot.boundaryPoints ?? [];
       if (pts.length < 3) return;
@@ -211,11 +228,11 @@ export function FarmSatelliteCanvas({
       const latLngs = pts.map((pt) => [pt.lat, pt.lng] as [number, number]);
 
       const polygon = L.polygon(latLngs, {
-        color: "#d4f379",
+        color: strokeColor,
         weight: isSelected ? 3 : 2,
         opacity: isSelected ? 1 : 0.72,
-        fillColor: "#d4f379",
-        fillOpacity: isSelected ? 0.24 : 0.1,
+        fillColor: strokeColor,
+        fillOpacity: isSelected ? (!isDarkTheme && baseLayer === "street" ? 0.2 : 0.24) : 0.09,
       }).addTo(group);
 
       polygon.on("click", () => {
@@ -233,9 +250,9 @@ export function FarmSatelliteCanvas({
       pts.forEach((pt) => {
         L.circleMarker([pt.lat, pt.lng], {
           radius: isSelected ? 4.5 : 3,
-          color: isSelected ? "#ffffff" : "rgba(255,255,255,0.75)",
+          color: isSelected ? "#ffffff" : "rgba(255,255,255,0.8)",
           weight: isSelected ? 2 : 1.5,
-          fillColor: "#d4f379",
+          fillColor: strokeColor,
           fillOpacity: isSelected ? 1 : 0.85,
           interactive: false,
         }).addTo(group);
@@ -277,7 +294,7 @@ export function FarmSatelliteCanvas({
         map.setView([defaultCenter.lat, defaultCenter.lng], 16);
       }
     }
-  }, [boundedPlots, selectedPlotId, defaultCenter.lat, defaultCenter.lng, mapReady]);
+  }, [boundedPlots, selectedPlotId, defaultCenter.lat, defaultCenter.lng, mapReady, baseLayer, isDarkTheme]);
 
   const handleFitAll = useCallback(() => {
     const L = leafletRef.current;
@@ -300,7 +317,7 @@ export function FarmSatelliteCanvas({
   }, [boundedPlots, defaultCenter.lat, defaultCenter.lng]);
 
   return (
-    <div className="relative h-full w-full overflow-hidden">
+    <div data-layer={baseLayer} className="cals-map-canvas relative h-full w-full overflow-hidden">
       {/* Strictly isolated Leaflet pane container so it never overlaps navbar, dock, or sheets */}
       <div className="isolate relative h-full w-full overflow-hidden">
         <div
@@ -315,17 +332,17 @@ export function FarmSatelliteCanvas({
         <button
           type="button"
           onClick={() => setBaseLayer((prev) => (prev === "satellite" ? "street" : "satellite"))}
-          className="inline-flex h-9 cursor-pointer items-center gap-1.5 rounded-full border border-white/20 bg-[#0D120E]/82 px-3 text-xs font-medium text-[#F2F5F0] shadow-md backdrop-blur-md transition-colors hover:border-[#D4F379]/60 hover:text-[#D4F379]"
+          className="inline-flex h-9 cursor-pointer items-center gap-1.5 rounded-full border border-[var(--border-strong)] bg-[var(--bg-glass)] px-3 text-xs font-medium text-[var(--text-primary)] shadow-[var(--shadow-card)] backdrop-blur-md transition-colors hover:border-[var(--accent)]/60 hover:text-[var(--accent)]"
           title={baseLayer === "satellite" ? "สลับเป็นแผนที่ถนน" : "สลับเป็นภาพดาวเทียม"}
         >
           {baseLayer === "satellite" ? (
             <>
-              <Satellite aria-hidden="true" strokeWidth={1.75} className="h-3.5 w-3.5 text-[#D4F379]" />
+              <Satellite aria-hidden="true" strokeWidth={1.75} className="h-3.5 w-3.5 text-[var(--accent)]" />
               <span>ดาวเทียม</span>
             </>
           ) : (
             <>
-              <MapIcon aria-hidden="true" strokeWidth={1.75} className="h-3.5 w-3.5 text-[#D4F379]" />
+              <MapIcon aria-hidden="true" strokeWidth={1.75} className="h-3.5 w-3.5 text-[var(--accent)]" />
               <span>แผนที่</span>
             </>
           )}
@@ -336,7 +353,7 @@ export function FarmSatelliteCanvas({
           onClick={handleFitAll}
           title="ดูทุกแปลง"
           aria-label="ดูทุกแปลง"
-          className="flex h-9 w-9 cursor-pointer items-center justify-center rounded-full border border-white/20 bg-[#0D120E]/82 p-0 text-[#F2F5F0] shadow-md backdrop-blur-md transition-colors hover:border-[#D4F379]/60 hover:text-[#D4F379]"
+          className="flex h-9 w-9 cursor-pointer items-center justify-center rounded-full border border-[var(--border-strong)] bg-[var(--bg-glass)] p-0 text-[var(--text-primary)] shadow-[var(--shadow-card)] backdrop-blur-md transition-colors hover:border-[var(--accent)]/60 hover:text-[var(--accent)]"
         >
           <Maximize2 aria-hidden="true" strokeWidth={1.75} className="h-4 w-4" />
         </button>
@@ -349,7 +366,7 @@ export function FarmSatelliteCanvas({
           onClick={() => mapInstanceRef.current?.zoomIn()}
           aria-label="ซูมเข้า"
           title="ซูมเข้า"
-          className="flex h-9 w-9 cursor-pointer items-center justify-center rounded-full border border-white/20 bg-[#0D120E]/82 p-0 text-[#F2F5F0] shadow-md backdrop-blur-md transition-colors hover:border-[#D4F379]/60 hover:text-[#D4F379]"
+          className="flex h-9 w-9 cursor-pointer items-center justify-center rounded-full border border-[var(--border-strong)] bg-[var(--bg-glass)] p-0 text-[var(--text-primary)] shadow-[var(--shadow-card)] backdrop-blur-md transition-colors hover:border-[var(--accent)]/60 hover:text-[var(--accent)]"
         >
           <Plus aria-hidden="true" strokeWidth={1.75} className="h-4 w-4" />
         </button>
@@ -358,7 +375,7 @@ export function FarmSatelliteCanvas({
           onClick={() => mapInstanceRef.current?.zoomOut()}
           aria-label="ซูมออก"
           title="ซูมออก"
-          className="flex h-9 w-9 cursor-pointer items-center justify-center rounded-full border border-white/20 bg-[#0D120E]/82 p-0 text-[#F2F5F0] shadow-md backdrop-blur-md transition-colors hover:border-[#D4F379]/60 hover:text-[#D4F379]"
+          className="flex h-9 w-9 cursor-pointer items-center justify-center rounded-full border border-[var(--border-strong)] bg-[var(--bg-glass)] p-0 text-[var(--text-primary)] shadow-[var(--shadow-card)] backdrop-blur-md transition-colors hover:border-[var(--accent)]/60 hover:text-[var(--accent)]"
         >
           <Minus aria-hidden="true" strokeWidth={1.75} className="h-4 w-4" />
         </button>
