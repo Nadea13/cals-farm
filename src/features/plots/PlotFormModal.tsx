@@ -1,12 +1,12 @@
 "use client";
 
-import { MapPin } from "lucide-react";
+import { MapPin, Trash2 } from "lucide-react";
 import { useEffect, useState } from "react";
 import { Modal } from "@/components/ui/Modal";
 import { SelectDropdown } from "@/components/ui/SelectDropdown";
 import { ThaiAreaInput } from "@/components/ui/ThaiAreaInput";
 import { useSafeLiveQuery } from "@/db/repositories/baseRepo";
-import { createMeta, touchMeta } from "@/db/repositories/meta";
+import { createMeta, softDeleteMeta, touchMeta } from "@/db/repositories/meta";
 import { db } from "@/db/schema";
 import type { EnterpriseType, LandOwnership, Plot } from "@/db/types";
 import type { GeoPoint } from "@/domain/geoArea";
@@ -16,6 +16,7 @@ interface PlotFormModalProps {
   open: boolean;
   onClose: () => void;
   editingPlot?: Plot | null;
+  onDeleted?: () => void;
 }
 
 const ENTERPRISE_OPTIONS: { value: EnterpriseType; label: string }[] = [
@@ -33,7 +34,7 @@ const OWNERSHIP_OPTIONS: { value: LandOwnership; label: string }[] = [
   { value: "shared_worker", label: "ทำแบ่งผลผลิตกับลูกจ้าง" },
 ];
 
-export function PlotFormModal({ open, onClose, editingPlot }: PlotFormModalProps) {
+export function PlotFormModal({ open, onClose, editingPlot, onDeleted }: PlotFormModalProps) {
   const profile = useSafeLiveQuery(async () => (await db.farmProfile.toArray())[0], []);
   const [name, setName] = useState("");
   const [enterpriseType, setEnterpriseType] = useState<EnterpriseType>("annual_crop");
@@ -47,8 +48,10 @@ export function PlotFormModal({ open, onClose, editingPlot }: PlotFormModalProps
   const [waterSource, setWaterSource] = useState("");
   const [notes, setNotes] = useState("");
   const [isActive, setIsActive] = useState(true);
+  const [confirmDelete, setConfirmDelete] = useState(false);
 
   useEffect(() => {
+    setConfirmDelete(false);
     if (!open) {
       setMapOpen(false);
       return;
@@ -98,6 +101,14 @@ export function PlotFormModal({ open, onClose, editingPlot }: PlotFormModalProps
   const isSharedOwnership = ownership === "shared_profit" || ownership === "shared_worker";
   const clampedSharePct = Math.min(100, Math.max(0, Number(sharePercent) || 0));
   const farmerKeepPct = Math.round((100 - clampedSharePct) * 10) / 10;
+
+  const handleDelete = async () => {
+    if (!editingPlot) return;
+    await db.plots.put(softDeleteMeta(editingPlot));
+    setConfirmDelete(false);
+    onClose();
+    onDeleted?.();
+  };
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -289,20 +300,54 @@ export function PlotFormModal({ open, onClose, editingPlot }: PlotFormModalProps
             <span>แปลงยังใช้งานอยู่ (ร่วมปันส่วนค่าใช้จ่ายส่วนกลาง)</span>
           </label>
 
-          <div className="flex justify-end gap-2 pt-2">
-            <button
-              type="button"
-              onClick={onClose}
-              className="btn-field border border-[var(--border-hairline)] bg-[var(--bg-card)]"
-            >
-              ยกเลิก
-            </button>
-            <button
-              type="submit"
-              className="btn-field bg-[var(--accent)] px-6 text-[var(--accent-fg)] hover:bg-[var(--accent-hover)]"
-            >
-              {editingPlot ? "บันทึกการแก้ไข" : "เพิ่มแปลงใหม่"}
-            </button>
+          <div className="flex flex-wrap items-center justify-between gap-2 pt-2">
+            {editingPlot && (
+              confirmDelete ? (
+                <div className="flex flex-wrap items-center gap-2">
+                  <span className="text-xs font-medium text-[var(--semantic-negative)]">
+                    ยืนยันลบแปลงนี้?
+                  </span>
+                  <button
+                    type="button"
+                    onClick={handleDelete}
+                    className="btn-field btn-danger"
+                  >
+                    ยืนยันลบ
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setConfirmDelete(false)}
+                    className="btn-field btn-secondary"
+                  >
+                    ไม่ลบ
+                  </button>
+                </div>
+              ) : (
+                <button
+                  type="button"
+                  onClick={() => setConfirmDelete(true)}
+                  className="btn-field btn-danger"
+                >
+                  <Trash2 className="h-4 w-4" strokeWidth={1.5} aria-hidden="true" />
+                  <span>ลบแปลง</span>
+                </button>
+              )
+            )}
+            <div className="ml-auto flex gap-2">
+              <button
+                type="button"
+                onClick={onClose}
+                className="btn-field border border-[var(--border-hairline)] bg-[var(--bg-card)]"
+              >
+                ยกเลิก
+              </button>
+              <button
+                type="submit"
+                className="btn-field bg-[var(--accent)] px-6 text-[var(--accent-fg)] hover:bg-[var(--accent-hover)]"
+              >
+                {editingPlot ? "บันทึกการแก้ไข" : "เพิ่มแปลงใหม่"}
+              </button>
+            </div>
           </div>
         </form>
       </Modal>

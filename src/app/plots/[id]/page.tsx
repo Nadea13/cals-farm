@@ -291,7 +291,12 @@ export default function PlotDetailPage() {
         )}
       </div>
 
-      <PlotFormModal open={editPlotOpen} onClose={() => setEditPlotOpen(false)} editingPlot={plot} />
+      <PlotFormModal
+        open={editPlotOpen}
+        onClose={() => setEditPlotOpen(false)}
+        editingPlot={plot}
+        onDeleted={() => router.push("/plots")}
+      />
       <CycleFormModal
         open={cycleModalOpen}
         onClose={() => setCycleModalOpen(false)}
