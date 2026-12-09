@@ -81,7 +81,7 @@ export async function GET(request: NextRequest) {
 
   try {
     const upstream = await fetch(url.toString(), {
-      next: { revalidate: 900 },
+      next: { revalidate: 60 },
       headers: { Accept: "application/json" },
       signal: AbortSignal.timeout(8000),
     });
@@ -139,7 +139,7 @@ export async function GET(request: NextRequest) {
       {
         status: 200,
         headers: {
-          "Cache-Control": "public, s-maxage=900, stale-while-revalidate=1800",
+          "Cache-Control": "public, s-maxage=60, stale-while-revalidate=300",
         },
       }
     );

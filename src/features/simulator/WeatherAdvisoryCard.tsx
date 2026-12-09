@@ -19,6 +19,7 @@ import { useSafeLiveQuery } from "@/db/repositories/baseRepo";
 import { db } from "@/db/schema";
 import { THAI_PROVINCE_COORDS } from "@/domain/thaiCropBenchmarks";
 import { parseIsoDateParts } from "@/domain/thaiDate";
+import { findNearestThaiProvince } from "@/domain/thaiGeocode";
 import {
   describeWmoWeatherCode,
   evaluateHarvestDayAdvisory,
@@ -27,9 +28,11 @@ import {
   type AdvisoryLevel,
 } from "@/domain/weatherAdvisory";
 import { fetchOpenMeteoWithCache, type WeatherForecastBundle } from "@/lib/openMeteo";
+import { reverseGeocodeThai } from "@/lib/reverseGeocode";
 
 interface ActiveLocation {
   label: string;
+  shortLabel?: string;
   lat: number;
   lng: number;
   isGps?: boolean;
@@ -37,6 +40,7 @@ interface ActiveLocation {
 
 const WEATHER_GPS_DISMISSED_KEY = "cals-farm-weather-gps-prompt-dismissed";
 const WEATHER_GPS_SAVED_KEY = "cals-farm-weather-gps-location";
+const AUTO_REFRESH_INTERVAL_MS = 60_000;
 
 const THAI_MONTHS_SHORT = [
   "ม.ค.",
@@ -119,18 +123,51 @@ export function WeatherAdvisoryCard() {
     lng: 100.1177,
   });
   const hasManualLocation = useRef(false);
+  const gpsRequestSeq = useRef(0);
+  const weatherRequestSeq = useRef(0);
+  const lastRefreshAtRef = useRef(0);
   const [bundle, setBundle] = useState<WeatherForecastBundle | null>(null);
   const [loading, setLoading] = useState(true);
   const [gpsLoading, setGpsLoading] = useState(false);
   const [gpsError, setGpsError] = useState<string | null>(null);
   const [showMobileGpsHint, setShowMobileGpsHint] = useState(false);
 
+  const resolveAndSaveGpsPlace = useCallback(async (lat: number, lng: number, seq: number) => {
+    const place = await reverseGeocodeThai(lat, lng);
+    if (seq !== gpsRequestSeq.current) return;
+    setLocation({
+      label: place.fullLabel,
+      shortLabel: place.shortLabel,
+      lat,
+      lng,
+      isGps: true,
+    });
+    try {
+      localStorage.setItem(
+        WEATHER_GPS_SAVED_KEY,
+        JSON.stringify({
+          lat,
+          lng,
+          label: place.fullLabel,
+          shortLabel: place.shortLabel,
+        })
+      );
+    } catch {
+      // ignore storage errors
+    }
+  }, []);
+
   useEffect(() => {
     if (typeof window === "undefined") return;
     try {
       const savedRaw = localStorage.getItem(WEATHER_GPS_SAVED_KEY);
       if (savedRaw) {
-        const parsed = JSON.parse(savedRaw) as { lat?: unknown; lng?: unknown };
+        const parsed = JSON.parse(savedRaw) as {
+          lat?: unknown;
+          lng?: unknown;
+          label?: unknown;
+          shortLabel?: unknown;
+        };
         if (
           typeof parsed.lat === "number" &&
           Number.isFinite(parsed.lat) &&
@@ -138,12 +175,33 @@ export function WeatherAdvisoryCard() {
           Number.isFinite(parsed.lng)
         ) {
           hasManualLocation.current = true;
-          setLocation({
-            label: "พิกัด GPS ปัจจุบัน",
-            lat: parsed.lat,
-            lng: parsed.lng,
-            isGps: true,
-          });
+          const savedLabel =
+            typeof parsed.label === "string" && parsed.label.trim() ? parsed.label.trim() : null;
+          const savedShort =
+            typeof parsed.shortLabel === "string" && parsed.shortLabel.trim()
+              ? parsed.shortLabel.trim()
+              : null;
+
+          if (savedLabel && savedShort) {
+            setLocation({
+              label: savedLabel,
+              shortLabel: savedShort,
+              lat: parsed.lat,
+              lng: parsed.lng,
+              isGps: true,
+            });
+          } else {
+            const fallback = findNearestThaiProvince(parsed.lat, parsed.lng);
+            setLocation({
+              label: fallback.fullLabel,
+              shortLabel: fallback.shortLabel,
+              lat: parsed.lat,
+              lng: parsed.lng,
+              isGps: true,
+            });
+            gpsRequestSeq.current += 1;
+            void resolveAndSaveGpsPlace(parsed.lat, parsed.lng, gpsRequestSeq.current);
+          }
           return;
         }
       }
@@ -155,7 +213,7 @@ export function WeatherAdvisoryCard() {
     } catch {
       // ignore storage access errors
     }
-  }, []);
+  }, [resolveAndSaveGpsPlace]);
 
   useEffect(() => {
     if (!profile || hasManualLocation.current) return;
@@ -166,24 +224,62 @@ export function WeatherAdvisoryCard() {
     });
   }, [profile]);
 
-  const loadWeather = useCallback(async (lat: number, lng: number, force = false) => {
-    setLoading(true);
-    try {
-      const res = await fetchOpenMeteoWithCache(lat, lng, force);
-      setBundle(res);
-    } finally {
-      setLoading(false);
-    }
-  }, []);
+  const loadWeather = useCallback(
+    async (lat: number, lng: number, force = false, silent = false) => {
+      const seq = ++weatherRequestSeq.current;
+      if (!silent) {
+        setLoading(true);
+      }
+      try {
+        const res = await fetchOpenMeteoWithCache(lat, lng, force);
+        if (seq !== weatherRequestSeq.current) return;
+        if (res || !silent) {
+          setBundle(res);
+          lastRefreshAtRef.current = Date.now();
+        }
+      } finally {
+        if (!silent && seq === weatherRequestSeq.current) {
+          setLoading(false);
+        }
+      }
+    },
+    []
+  );
 
   useEffect(() => {
-    loadWeather(location.lat, location.lng, false);
+    void loadWeather(location.lat, location.lng, false, false);
+
+    if (typeof window === "undefined" || typeof document === "undefined") return;
+
+    const triggerSilentRefresh = () => {
+      if (document.visibilityState !== "visible") return;
+      if (typeof navigator !== "undefined" && !navigator.onLine) return;
+      void loadWeather(location.lat, location.lng, true, true);
+    };
+
+    const intervalId = window.setInterval(triggerSilentRefresh, AUTO_REFRESH_INTERVAL_MS);
+
+    const handleVisibilityChange = () => {
+      if (
+        document.visibilityState === "visible" &&
+        Date.now() - lastRefreshAtRef.current >= AUTO_REFRESH_INTERVAL_MS
+      ) {
+        triggerSilentRefresh();
+      }
+    };
+
+    document.addEventListener("visibilitychange", handleVisibilityChange);
+    return () => {
+      window.clearInterval(intervalId);
+      document.removeEventListener("visibilitychange", handleVisibilityChange);
+    };
   }, [location.lat, location.lng, loadWeather]);
 
   const handleProvinceChange = (provinceName: string) => {
     const found = THAI_PROVINCE_COORDS.find((p) => p.province === provinceName);
     if (!found) return;
     hasManualLocation.current = true;
+    gpsRequestSeq.current += 1;
     setGpsError(null);
     try {
       localStorage.removeItem(WEATHER_GPS_SAVED_KEY);
@@ -221,23 +317,19 @@ export function WeatherAdvisoryCard() {
       (pos) => {
         const nextLat = Number(pos.coords.latitude.toFixed(4));
         const nextLng = Number(pos.coords.longitude.toFixed(4));
+        const fallback = findNearestThaiProvince(nextLat, nextLng);
         hasManualLocation.current = true;
         setShowMobileGpsHint(false);
-        try {
-          localStorage.setItem(
-            WEATHER_GPS_SAVED_KEY,
-            JSON.stringify({ lat: nextLat, lng: nextLng })
-          );
-        } catch {
-          // ignore storage errors
-        }
         setLocation({
-          label: "พิกัด GPS ปัจจุบัน",
+          label: fallback.fullLabel,
+          shortLabel: fallback.shortLabel,
           lat: nextLat,
           lng: nextLng,
           isGps: true,
         });
         setGpsLoading(false);
+        gpsRequestSeq.current += 1;
+        void resolveAndSaveGpsPlace(nextLat, nextLng, gpsRequestSeq.current);
       },
       (err) => {
         if (err.code === 1) {
@@ -288,7 +380,7 @@ export function WeatherAdvisoryCard() {
             สภาพอากาศและจังหวะงานแปลง
           </h2>
           <p className="font-mono-num text-xs text-[var(--text-secondary)]">
-            พื้นที่{location.label}
+            {location.isGps ? location.label : `พื้นที่${location.label}`}
             {updatedTimeLabel && (
               <span className="text-[var(--text-muted)]">
                 {" "}
@@ -303,7 +395,7 @@ export function WeatherAdvisoryCard() {
             ariaLabel="เลือกจังหวัดสำหรับพยากรณ์อากาศ"
             size="sm"
             align="right"
-            menuMinWidth={196}
+            menuMinWidth={210}
             value={selectValue}
             onChange={(nextVal) => {
               if (nextVal !== "__gps__") {
@@ -315,7 +407,11 @@ export function WeatherAdvisoryCard() {
                 ? [
                     {
                       value: "__gps__",
-                      label: `พิกัด GPS (${location.lat.toFixed(2)}, ${location.lng.toFixed(2)})`,
+                      label: location.shortLabel ?? location.label,
+                      description:
+                        location.label !== (location.shortLabel ?? location.label)
+                          ? location.label
+                          : undefined,
                     },
                   ]
                 : []),
@@ -340,7 +436,7 @@ export function WeatherAdvisoryCard() {
           <button
             type="button"
             disabled={loading}
-            onClick={() => loadWeather(location.lat, location.lng, true)}
+            onClick={() => loadWeather(location.lat, location.lng, true, false)}
             className="btn-field btn-secondary h-9 min-h-0 px-3 text-xs"
           >
             <RefreshCw
